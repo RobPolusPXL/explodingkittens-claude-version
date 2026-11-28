@@ -1,12 +1,25 @@
+using ExplodingKittens.Core.CardAggregate;
 using ExplodingKittens.Core.GameAggregate.Contracts;
 
 namespace ExplodingKittens.Core.ActionAggregate;
 
 /// <summary>Target player gives you a card of their choice. Target chooses which card to give.</summary>
-internal class FavorAction
+internal class FavorAction : ActionBase
 {
     public FavorAction(IGame game, Guid playerId, Guid targetPlayerId)
+        : base(game, playerId, [Card.Favor], true, null, targetPlayerId, null)
     {
     }
 
+    // The target player first has to choose which card to give
+    protected override bool IsReadyToExecute => TargetCard is not null;
+
+    protected override void Execute()
+    {
+        Card? givenCard = TargetPlayer.Hand.PickSpecificCard(TargetCard!.Value);
+        if (givenCard is not null)
+        {
+            Player.Hand.InsertCard(givenCard.Value);
+        }
+    }
 }

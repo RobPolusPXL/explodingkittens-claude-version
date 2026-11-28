@@ -1,4 +1,4 @@
-﻿using ExplodingKittens.Core.TableAggregate.Contracts;
+using ExplodingKittens.Core.TableAggregate.Contracts;
 using ExplodingKittens.Core.Util;
 using ExplodingKittens.Infrastructure.Util;
 
@@ -35,9 +35,10 @@ internal class InMemoryTableRepository : ITableRepository
 
     public IList<ITable> FindTablesWithAvailableSeats(ITablePreferences preferences)
     {
-        //TODO: loop over all tables (user the Values property of _tableDictionary)
-        //and check if those tables have the same preferences and have seats available.
-        //Put the tables that have the same preferences and have seats available in a list and return that list.
-        throw new System.NotImplementedException();
+        return _tableDictionary.Values
+            .Where(table => table.Preferences.Equals(preferences)
+                            && table.HasAvailableSeat
+                            && table.GameId == Guid.Empty)
+            .ToList();
     }
 }
