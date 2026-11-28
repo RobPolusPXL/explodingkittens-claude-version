@@ -7,10 +7,77 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<main>
-  <h1>Het spel is gestart</h1>
-  <p class="lead">Het spelbord volgt in deel 2.</p>
-  <p><a href="lobby.html">Terug naar de lobby</a></p>
+<header class="topbar">
+  <strong>Exploding Kittens</strong>
+  <span class="who" id="who"></span>
+</header>
+<main class="wide">
+  <ul class="players" id="players"></ul>
+
+  <p class="status" id="status"></p>
+  <p id="message" class="message"></p>
+
+  <!-- Shown when you must decide whether to play a Nope card (US9) -->
+  <div class="panel alert hidden" id="nopePanel">
+    <p id="nopeQuestion"></p>
+    <div class="row">
+      <button id="nopeButton">Nope spelen</button>
+      <button class="secondary" id="notNopeButton">Niet nopen</button>
+    </div>
+  </div>
+
+  <!-- Shown after drawing an Exploding Kitten while holding a Defuse card (US12) -->
+  <div class="panel alert hidden" id="defusePanel">
+    <p><strong>Je trok een Exploding Kitten!</strong> Je ontmantelkaart wordt gespeeld. Kies waar de kitten terug in de trekstapel komt.</p>
+    <div class="actions">
+      <label>Plaats in de trekstapel <select id="defusePosition"></select></label>
+      <button id="defuseButton">Kitten terugleggen</button>
+    </div>
+  </div>
+
+  <!-- Shown when another player asks you for a favor (US11) -->
+  <div class="panel alert hidden" id="favorPanel">
+    <p id="favorQuestion"></p>
+    <p class="empty">Klik op de kaart in je hand die je wilt geven en bevestig.</p>
+    <div class="row"><button id="giveButton" disabled>Kaart geven</button></div>
+  </div>
+
+  <!-- End of the game -->
+  <div class="panel hidden" id="endPanel">
+    <p id="endText"></p>
+    <p><a href="lobby.html">Terug naar de lobby</a></p>
+  </div>
+
+  <div class="table-center">
+    <div class="pile">
+      <span class="label">Trekstapel</span>
+      <div class="card back"><span class="name" id="drawCount"></span><span>kaarten</span></div>
+    </div>
+    <div class="pile">
+      <span class="label">Aflegstapel</span>
+      <div id="discardTop"></div>
+    </div>
+    <div class="pile hidden" id="futurePile">
+      <span class="label">De toekomst (bovenste kaarten)</span>
+      <div class="future" id="futureCards"></div>
+    </div>
+  </div>
+
+  <h2>Jouw kaarten</h2>
+  <ul class="hand" id="hand"></ul>
+
+  <div class="actions" id="playActions">
+    <label class="hidden" id="targetPlayerLabel">Doelwit <select id="targetPlayer"></select></label>
+    <label class="hidden" id="targetCardLabel">Gevraagde kaart <select id="targetCard"></select></label>
+    <button id="playButton" disabled>Speel geselecteerde kaarten</button>
+    <button class="secondary" id="drawButton" disabled>Kaart trekken</button>
+  </div>
+
+  <h2>Verloop</h2>
+  <ul class="log" id="log"></ul>
 </main>
+<script src="js/config.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
