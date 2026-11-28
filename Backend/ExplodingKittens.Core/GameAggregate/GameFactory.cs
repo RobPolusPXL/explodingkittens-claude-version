@@ -31,14 +31,28 @@ internal class GameFactory : IGameFactory
         ICardDeck deck = _cardDeckFactory.CreateStandardDeckWithoutExplodingKittens(players.Length);
         deck.Shuffle();
 
-        // Every player gets one defuse card + 7 cards from the deck
+        // Every player gets one defuse card + 7 other cards from the deck.
+        // Defuse cards drawn while dealing are set aside and go back into the draw pile afterwards.
+        var setAsideDefuseCards = new List<Card>();
         foreach (IPlayer player in players)
         {
             player.Hand.InsertCard(Card.Defuse);
-            for (int i = 0; i < NumberOfCardsToDrawPerPlayer; i++)
+            int dealt = 0;
+            while (dealt < NumberOfCardsToDrawPerPlayer)
             {
-                player.Hand.InsertCard(deck.DrawTopCard());
+                Card card = deck.DrawTopCard();
+                if (card == Card.Defuse)
+                {
+                    setAsideDefuseCards.Add(card);
+                    continue;
+                }
+                player.Hand.InsertCard(card);
+                dealt++;
             }
+        }
+        foreach (Card defuse in setAsideDefuseCards)
+        {
+            deck.InsertCard(defuse);
         }
 
         // With 3 players or less, one third of the remaining cards is removed

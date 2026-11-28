@@ -6,7 +6,7 @@
   <title>Spel – Exploding Kittens</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="game-page">
 <header class="topbar">
   <strong>Exploding Kittens</strong>
   <span class="who" id="who"></span>
@@ -43,15 +43,22 @@
   </div>
 
   <!-- End of the game -->
-  <div class="panel hidden" id="endPanel">
-    <p id="endText"></p>
-    <p><a href="lobby.html">Terug naar de lobby</a></p>
+  <div class="end hidden" id="endPanel">
+    <p class="end-title" id="endText"></p>
+    <p id="endSub"></p>
+    <a class="button" href="lobby.html">Nieuw spel</a>
+  </div>
+
+  <!-- US13: shown when you exploded -->
+  <div class="out-banner hidden" id="outBanner">
+    <strong>Boem. Je bent ontploft.</strong>
+    <span>Je kaarten zijn uit het spel. Je kan het spel verder volgen.</span>
   </div>
 
   <div class="table-center">
     <div class="pile">
       <span class="label">Trekstapel</span>
-      <div class="card back"><span class="name" id="drawCount"></span><span>kaarten</span></div>
+      <div class="card back" id="drawPile"><span class="picture" id="backPicture"></span><span class="name" id="drawCount"></span><span class="small">kaarten</span></div>
     </div>
     <div class="pile">
       <span class="label">Aflegstapel</span>

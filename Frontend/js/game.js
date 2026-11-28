@@ -13,6 +13,8 @@ let selected = [];        // indexes of the selected cards in my hand
 let busy = false;         // a request is running
 let lastAutoConfirmKey = null;
 
+el("backPicture").innerHTML = CAT_SVG; // fixed markup from cards.js
+
 if (Session.requireLogin()) {
   if (!gameId) {
     window.location.href = "lobby.html";
@@ -89,6 +91,9 @@ function playerName(id) {
   if (!player) return "?";
   return player.id === Session.user().id ? "jij" : player.name;
 }
+// "jij" as subject, "jou" as object ("steelt een kaart van jou")
+function playerObject(id) { return id === Session.user().id ? "jou" : playerName(id); }
+
 function openAction() {
   const action = game.pendingAction;
   return action && !action.isExecuted ? action : null;
@@ -136,6 +141,7 @@ function describeAction(action) {
 function describeActionText(action) {
   const actor = playerName(action.playerId);
   const target = action.targetPlayerId ? playerName(action.targetPlayerId) : "";
+  const targetObject = action.targetPlayerId ? playerObject(action.targetPlayerId) : "";
   const first = action.cards[0];
   if (first === Card.Defuse) return actor + " ontmantelt een Exploding Kitten";
   if (first === Card.Attack) return actor + " speelt Attack: de volgende speler moet 2 keer trekken";
@@ -143,8 +149,8 @@ function describeActionText(action) {
   if (first === Card.Shuffle) return actor + " speelt Shuffle";
   if (first === Card.SeeTheFuture) return actor + " speelt See the Future";
   if (first === Card.Favor) return actor + " speelt Favor: " + target + " moet een kaart geven";
-  if (action.cards.length === 2) return actor + " speelt 2× " + cardName(first) + " en steelt een willekeurige kaart van " + target;
-  if (action.cards.length === 3) return actor + " speelt 3× " + cardName(first) + " en vraagt " + target + " om een " + cardName(action.targetCard);
+  if (action.cards.length === 2) return actor + " speelt 2× " + cardName(first) + " en steelt een willekeurige kaart van " + targetObject;
+  if (action.cards.length === 3) return actor + " speelt 3× " + cardName(first) + " en vraagt " + targetObject + " om een " + cardName(action.targetCard);
   return actor + " speelt " + action.cards.map(cardName).join(", ");
 }
 
@@ -230,7 +236,7 @@ function renderStatus(action) {
   if (game.hasEnded) {
     text = "Het spel is afgelopen.";
   } else if (player.eliminated) {
-    text = "Je ligt eruit. Je kan het spel verder volgen.";
+    text = playerName(game.playerToPlayId) === "jij" ? "" : capitalize(playerName(game.playerToPlayId)) + " is aan de beurt.";
   } else if (action) {
     const waitingFor = Object.entries(action.playerNopeDecisions)
       .filter(([, d]) => d === NotDecided).map(([id]) => playerName(id));
@@ -291,16 +297,25 @@ function renderFavorPanel(action) {
 }
 
 function renderEndPanel() {
-  el("endPanel").classList.toggle("hidden", !game.hasEnded);
+  const endPanel = el("endPanel");
+  endPanel.classList.toggle("hidden", !game.hasEnded);
+  el("outBanner").classList.toggle("hidden", game.hasEnded || !me().eliminated);
   if (!game.hasEnded) return;
   const winner = game.players.find(p => !p.eliminated);
-  el("endText").textContent = winner && winner.id === Session.user().id
-    ? "Je hebt gewonnen!"
-    : (winner ? winner.name + " heeft gewonnen." : "Het spel is afgelopen.");
+  const iWon = winner && winner.id === Session.user().id;
+  endPanel.classList.toggle("won", !!iWon);
+  el("endText").textContent = iWon ? "Je hebt gewonnen!" : (winner ? winner.name + " heeft gewonnen" : "Het spel is afgelopen");
+  el("endSub").textContent = iWon
+    ? "Alle andere spelers zijn ontploft. Jij bent de laatste kat die overblijft."
+    : "Iedereen behalve " + (winner ? winner.name : "één speler") + " is ontploft.";
 }
 
+let lastHandKey = "";
 function renderHand(action) {
   const hand = el("hand");
+  const handKey = JSON.stringify(me().cardsInHand) + selected.join(",") + canPlay() + isFavorWaitingForMe(action);
+  if (handKey === lastHandKey) return; // nothing changed: keep the DOM (and avoid replaying the animation)
+  lastHandKey = handKey;
   hand.innerHTML = "";
   const player = me();
   if (player.eliminated) {
@@ -393,6 +408,9 @@ function writeLog() {
     const before = previousGame.players.find(q => q.id === p.id);
     if (before && !before.eliminated && p.eliminated) {
       entries.push(playerName(p.id) + " trok een Exploding Kitten zonder ontmantelkaart en ligt eruit.");
+      document.body.classList.remove("boom");
+      void document.body.offsetWidth; // restart the animation
+      document.body.classList.add("boom");
     }
     if (before && !before.hasExplodingKitten && p.hasExplodingKitten && !p.eliminated) {
       entries.push(playerName(p.id) + " trok een Exploding Kitten en speelt een ontmantelkaart.");

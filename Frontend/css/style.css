@@ -94,3 +94,77 @@ ul.tables .seats { font-variant-numeric: tabular-nums; }
   .card { width: 84px; height: 118px; padding: 8px; }
   .card .effect { display: none; }
 }
+
+/* ---------- Playful game look ---------- */
+.game-page { background: #fbf4e8; }
+.game-page .topbar { background: #161616; color: #fff; border: 0; }
+.game-page .topbar .who { color: #cfcfcf; }
+.game-page h2 { font-size: 16px; text-transform: none; color: #5b4a36; }
+
+.card { position: relative; border: 0; color: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.08); overflow: hidden; }
+.card .effect { color: rgba(255,255,255,.88); }
+.card .name { font-size: 15px; letter-spacing: -.01em; }
+.card .name { overflow-wrap: anywhere; position: relative; }
+.card .effect { position: relative; }
+.card .picture { position: absolute; right: -10px; top: 42%; width: 52px; opacity: .2; color: #000; --eye: transparent; }
+.card .picture svg { display: block; width: 100%; }
+
+.c-kitten  { background: #111; }
+.c-kitten .picture { opacity: 1; color: #d6261e; --eye: #111; width: 66px; right: 18px; bottom: 34px; }
+.c-kitten .name { color: #ff4b3e; }
+.c-defuse  { background: #2f9e44; }
+.c-skip    { background: #4dabf7; }
+.c-attack  { background: #f76707; }
+.c-favor   { background: #1c3d8c; }
+.c-shuffle { background: #7048e8; }
+.c-future  { background: #e64980; }
+.c-nope    { background: #d6261e; }
+.c-cat1, .c-cat2, .c-cat3, .c-cat4, .c-cat5 { color: #3b2a14; }
+.c-cat1 .effect, .c-cat2 .effect, .c-cat3 .effect, .c-cat4 .effect, .c-cat5 .effect { color: rgba(59,42,20,.75); }
+.c-cat1 { background: #ffd43b; }
+.c-cat2 { background: #ffa8a8; }
+.c-cat3 { background: #c0eb75; }
+.c-cat4 { background: #99e9f2; }
+.c-cat5 { background: #ffc078; }
+
+.card.back { background: #161616; color: #fff; gap: 2px; }
+.card.back .picture { position: static; width: 46px; opacity: 1; color: #d6261e; --eye: #161616; margin-bottom: 4px; }
+.card.back .name { font-size: 26px; }
+.card.back .small { font-size: 12px; color: #bdbdbd; }
+.card.empty { background: transparent; box-shadow: none; border: 2px dashed #cdbfa9; color: #8a7a64; }
+
+.hand button.card { transition: transform .15s ease, box-shadow .15s ease; }
+.hand button.card:not(:disabled):hover { transform: translateY(-6px) rotate(-1deg); }
+.hand button.card.selected { border: 0; outline: 3px solid #161616; outline-offset: 3px; transform: translateY(-12px); }
+.hand button.card:disabled { filter: saturate(.75); }
+
+.players li.turn strong { text-decoration-color: #f76707; }
+.status { font-weight: 600; }
+.panel { background: #fff; border-color: #161616; }
+.panel.alert { border-color: #d6261e; box-shadow: 0 0 0 4px rgba(214,38,30,.12); }
+.log { color: #6b5a44; }
+.log li { border-color: #eadfcd; }
+.players { border-color: #eadfcd; }
+
+.end { text-align: center; padding: 28px 16px; margin: 0 0 24px; border-radius: 12px; background: #161616; color: #fff; display: grid; gap: 8px; justify-items: center; }
+.end.won { background: #2f9e44; }
+.end-title { font-size: 34px; font-weight: 800; margin: 0; line-height: 1.1; }
+.end p { margin: 0; }
+a.button { display: inline-block; margin-top: 8px; padding: 10px 18px; border-radius: 6px; background: #fff; color: #161616; font-weight: 700; text-decoration: none; }
+
+.out-banner { display: grid; gap: 4px; padding: 16px; border-radius: 10px; background: #111; color: #fff; margin: 0 0 20px; }
+.out-banner strong { color: #ff4b3e; font-size: 20px; }
+
+/* A short shake when somebody explodes */
+@keyframes boom { 0%,100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes flash { from { background: #ffb3ad; } to { background: #fbf4e8; } }
+.game-page.boom main { animation: boom .45s ease; }
+.game-page.boom { animation: flash .8s ease; }
+@keyframes deal { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.hand li { animation: deal .25s ease both; }
+@media (max-width: 600px) {
+  .card .name { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-page.boom main, .game-page.boom, .hand li { animation: none; }
+}
