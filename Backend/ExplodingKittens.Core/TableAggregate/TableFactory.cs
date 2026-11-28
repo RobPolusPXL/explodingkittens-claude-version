@@ -18,6 +18,10 @@ internal class TableFactory : ITableFactory
     {
         var table = new Table(Guid.NewGuid(), preferences);
         table.Join(user);
+        if (preferences.NumberOfArtificialPlayers > 0)
+        {
+            table.LetArtificialPlayersJoin(_gamePlayStrategy);
+        }
         return table;
     }
 }

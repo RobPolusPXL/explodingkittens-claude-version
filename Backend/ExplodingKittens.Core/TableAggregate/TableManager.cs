@@ -1,3 +1,4 @@
+using ExplodingKittens.Core.GameAggregate;
 using ExplodingKittens.Core.GameAggregate.Contracts;
 using ExplodingKittens.Core.TableAggregate.Contracts;
 using ExplodingKittens.Core.UserAggregate;
@@ -26,13 +27,11 @@ internal class TableManager : ITableManager
 
     public ITable CreateTable(User user, ITablePreferences preferences)
     {
-        if (preferences.NumberOfPlayers < 2 || preferences.NumberOfPlayers > 5)
+        // NumberOfPlayers = human players, NumberOfArtificialPlayers = computer players
+        int totalPlayers = preferences.NumberOfPlayers + preferences.NumberOfArtificialPlayers;
+        if (preferences.NumberOfPlayers < 1 || preferences.NumberOfArtificialPlayers < 0 || totalPlayers < 2 || totalPlayers > 5)
         {
-            throw new InvalidOperationException("A game needs between 2 and 5 players.");
-        }
-        if (preferences.NumberOfArtificialPlayers != 0)
-        {
-            throw new InvalidOperationException("Playing against computer players is not supported (yet).");
+            throw new InvalidOperationException("A game needs between 2 and 5 players (humans and computers together), with at least 1 human.");
         }
 
         ITable table = _tableFactory.CreateNewForUser(user, preferences);
@@ -72,6 +71,7 @@ internal class TableManager : ITableManager
         IGame game = _gameFactory.CreateNewForTable(table);
         table.GameId = game.Id;
         _gameRepository.Add(game);
+        GameService.LetComputerPlayersPlay(game);
         return game;
     }
 }

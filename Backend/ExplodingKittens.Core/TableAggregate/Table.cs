@@ -52,11 +52,12 @@ internal class Table : ITable
 
     public void LetArtificialPlayersJoin(IGamePlayStrategy gamePlayStrategy)
     {
-        int computerNumber = 1;
-        while (HasAvailableSeat)
+        // Only the seats reserved for computer players are filled; the other seats stay open for humans
+        int computerCount = _seatedPlayers.Count(p => p is ComputerPlayer);
+        while (computerCount < Preferences.NumberOfArtificialPlayers && HasAvailableSeat)
         {
-            _seatedPlayers.Add(new ComputerPlayer($"Computer {computerNumber}", gamePlayStrategy));
-            computerNumber++;
+            computerCount++;
+            _seatedPlayers.Add(new ComputerPlayer($"Computer {computerCount}", gamePlayStrategy));
         }
     }
 }

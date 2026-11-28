@@ -1,4 +1,4 @@
-﻿using ExplodingKittens.Api.Models;
+using ExplodingKittens.Api.Models;
 using ExplodingKittens.Api.Models.Output;
 using ExplodingKittens.Core.TableAggregate;
 using ExplodingKittens.Core.TableAggregate.Contracts;
@@ -67,6 +67,11 @@ public class TablesController : ApiControllerBase
     {
         User currentUser = (await _userManager.GetUserAsync(User))!;
         ITable table = _tableManager.CreateTable(currentUser, preferences);
+        if (!table.HasAvailableSeat)
+        {
+            // E.g. 1 human against computer players: the table is full immediately
+            _tableManager.StartGameForTable(table.Id);
+        }
         TableModel tableModel = _mapper.MapTable(table);
 
         return CreatedAtAction(nameof(GetTableById), new { id = table.Id }, tableModel);

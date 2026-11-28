@@ -1,5 +1,8 @@
 using ExplodingKittens.Core.CardAggregate;
 using ExplodingKittens.Core.GameAggregate.Contracts;
+using ExplodingKittens.Core.ActionAggregate;
+using ExplodingKittens.Core.ActionAggregate.Contracts;
+using ExplodingKittens.Core.PlayerAggregate;
 using ExplodingKittens.Core.PlayerAggregate.Contracts;
 
 namespace ExplodingKittens.Core.GameAggregate;
@@ -24,31 +27,31 @@ internal class GameService : IGameService
         IGame game = _gameRepository.GetById(gameId);
         EnsurePlayerHoldsCards(game, playerId, cards);
         game.PlayAction(playerId, cards, targetPlayerId, targetCard, drawPileIndex);
+        LetComputerPlayersPlay(game);
         return game;
-        //TODO (EXTRA): computer players should automatically decide whether to nope the action or not.
-        //TODO (EXTRA): Also, if the action is a 'Favor' action, the computer player receiving the favor should automatically decide which card to give as a favor
     }
 
     public IGame DrawCard(Guid gameId, Guid playerId)
     {
         IGame game = _gameRepository.GetById(gameId);
         game.DrawCard(playerId);
+        LetComputerPlayersPlay(game);
         return game;
-        //TODO (EXTRA): if the player at turn is a computer player, the computer player should decide its action automatically
     }
 
     public IGame NopePendingAction(Guid gameId, Guid playerId)
     {
         IGame game = _gameRepository.GetById(gameId);
         game.NopePendingAction(playerId);
+        LetComputerPlayersPlay(game);
         return game;
-        //TODO (EXTRA): computer players should automatically decide whether to counter the nope or not
     }
 
     public IGame ConfirmNotNopingPendingAction(Guid gameId, Guid playerId)
     {
         IGame game = _gameRepository.GetById(gameId);
         game.ConfirmNotNopingPendingAction(playerId);
+        LetComputerPlayersPlay(game);
         return game;
     }
 
@@ -57,7 +60,78 @@ internal class GameService : IGameService
         IGame game = _gameRepository.GetById(gameId);
         EnsurePlayerHoldsCards(game, playerId, [card]);
         game.SelectCardToGiveAsAFavor(playerId, card);
+        LetComputerPlayersPlay(game);
         return game;
+    }
+
+    /// <summary>
+    /// Lets the computer players react and play until a human player has to do something (or the game ends).
+    /// </summary>
+    internal static void LetComputerPlayersPlay(IGame game)
+    {
+        if (game.Players is null || !game.Players.OfType<ComputerPlayer>().Any())
+        {
+            return;
+        }
+
+        const int maxNumberOfMoves = 1000;
+        for (int move = 0; move < maxNumberOfMoves && !game.HasEnded; move++)
+        {
+            IAction? pendingAction = game.PendingAction;
+            if (pendingAction is not null && !pendingAction.IsExecuted)
+            {
+                ComputerPlayer? reactingComputer = FindComputerThatMustReact(game, pendingAction);
+                if (reactingComputer is null)
+                {
+                    return; // waiting for a human player
+                }
+                try
+                {
+                    reactingComputer.ReactToPendingActionOfOtherPlayer(game);
+                }
+                catch (InvalidOperationException)
+                {
+                    game.ConfirmNotNopingPendingAction(reactingComputer.Id);
+                }
+                continue;
+            }
+
+            if (game.GetPlayerById(game.PlayerToPlayId) is not ComputerPlayer computerAtTurn)
+            {
+                return; // a human player is at turn
+            }
+            try
+            {
+                computerAtTurn.PlayActionOrDrawCard(game);
+            }
+            catch (InvalidOperationException)
+            {
+                // Fallback when the chosen move turns out to be invalid
+                game.DrawCard(computerAtTurn.Id);
+            }
+        }
+    }
+
+    private static ComputerPlayer? FindComputerThatMustReact(IGame game, IAction pendingAction)
+    {
+        foreach (ComputerPlayer computer in game.Players.OfType<ComputerPlayer>().Where(c => !c.Eliminated))
+        {
+            if (pendingAction.PlayerNopeDecisions.TryGetValue(computer.Id, out NopeDecision decision)
+                && decision == NopeDecision.NotDecided)
+            {
+                return computer;
+            }
+        }
+
+        bool everybodyDecided = pendingAction.PlayerNopeDecisions.Values.All(d => d != NopeDecision.NotDecided);
+        bool isFavor = pendingAction.Cards.SequenceEqual([Card.Favor]);
+        if (isFavor && everybodyDecided && !pendingAction.IsNoped && pendingAction.TargetCard is null
+            && pendingAction.TargetPlayerId is not null
+            && game.GetPlayerById(pendingAction.TargetPlayerId.Value) is ComputerPlayer favorGiver)
+        {
+            return favorGiver;
+        }
+        return null;
     }
 
     /// <summary>

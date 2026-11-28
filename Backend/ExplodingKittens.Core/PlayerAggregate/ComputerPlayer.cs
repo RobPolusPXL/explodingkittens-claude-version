@@ -1,4 +1,4 @@
-﻿using ExplodingKittens.Core.GameAggregate.Contracts;
+using ExplodingKittens.Core.GameAggregate.Contracts;
 using ExplodingKittens.Core.PlayerAggregate.Contracts;
 
 namespace ExplodingKittens.Core.PlayerAggregate;
@@ -15,16 +15,16 @@ internal class ComputerPlayer : PlayerBase
 
     public void ReactToPendingActionOfOtherPlayer(IGame game)
     {
-        throw new NotImplementedException("EXTRA: play against computer");
+        _strategy.ReactToPendingActionOfOtherPlayer(Id, game);
     }
 
     public void PlayActionOrDrawCard(IGame game)
     {
-        throw new NotImplementedException("EXTRA: play against computer");
+        _strategy.PlayActionOrDrawCard(Id, game);
     }
 
     public void ReactToThePendingActionBeingNoped(IGame game)
     {
-        throw new NotImplementedException("EXTRA: play against computer");
+        _strategy.ReactToThePendingActionBeingNoped(Id, game);
     }
 }
