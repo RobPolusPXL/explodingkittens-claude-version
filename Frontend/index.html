@@ -1,8 +1,24 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Exploding Kittens</title>
-  </head>
-  <body></body>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exploding Kittens</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>Exploding Kittens</h1>
+  <p class="lead">Log in om een tafel te zoeken.</p>
+  <form id="loginForm" novalidate>
+    <label>E-mailadres <input id="email" type="email" autocomplete="email"></label>
+    <label>Wachtwoord <input id="password" type="password" autocomplete="current-password"></label>
+    <p id="message" class="message"></p>
+    <button type="submit" id="loginButton">Inloggen</button>
+  </form>
+  <p>Nog geen account? <a href="register.html">Registreren</a></p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/login.js"></script>
+</body>
 </html>

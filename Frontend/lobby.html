@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobby – Exploding Kittens</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <strong>Exploding Kittens</strong>
+  <span><span class="who" id="who"></span> <button class="secondary" id="logoutButton">Uitloggen</button></span>
+</header>
+<main>
+  <p id="message" class="message"></p>
+
+  <section id="searchView">
+    <h1>Kies een speltype</h1>
+    <p class="lead">Je ziet de tafels die op spelers wachten met dezelfde instellingen.</p>
+    <div class="row">
+      <label>Aantal spelers
+        <select id="totalPlayers">
+          <option value="2">2</option><option value="3">3</option>
+          <option value="4">4</option><option value="5">5</option>
+        </select>
+      </label>
+      <label>Waarvan computerspelers
+        <select id="computerPlayers"></select>
+      </label>
+    </div>
+
+    <h2>Beschikbare tafels</h2>
+    <ul class="tables" id="tableList"></ul>
+    <p>
+      <button id="createButton">Nieuwe tafel maken</button>
+    </p>
+  </section>
+
+  <section id="waitingView" class="hidden">
+    <h1>Je zit aan een tafel</h1>
+    <p class="lead">Het spel start vanzelf zodra alle plaatsen bezet zijn.</p>
+    <p class="big-count" id="seatCount"></p>
+    <p class="empty">plaatsen bezet</p>
+    <ul class="seatlist" id="seatList"></ul>
+    <button class="secondary" id="leaveButton">Tafel verlaten</button>
+  </section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/lobby.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registreren – Exploding Kittens</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>Registreren</h1>
+  <p class="lead">Maak een account om Exploding Kittens te spelen.</p>
+  <form id="registerForm" novalidate>
+    <label>E-mailadres <input id="email" type="email" autocomplete="email"></label>
+    <label>Gebruikersnaam <input id="userName" type="text" autocomplete="username"></label>
+    <label>Wachtwoord <input id="password" type="password" autocomplete="new-password"></label>
+    <label>Wachtwoord herhalen <input id="passwordRepeat" type="password" autocomplete="new-password"></label>
+    <label>Geboortedatum <input id="birthDate" type="date"></label>
+    <p id="message" class="message"></p>
+    <button type="submit" id="registerButton">Registreer</button>
+  </form>
+  <p>Al een account? <a href="index.html">Inloggen</a></p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/register.js"></script>
+</body>
+</html>

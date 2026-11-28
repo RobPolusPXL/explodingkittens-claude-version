@@ -1,3 +1,4 @@
+using ExplodingKittens.Core.PlayerAggregate;
 using ExplodingKittens.Core.GameAggregate;
 using ExplodingKittens.Core.GameAggregate.Contracts;
 using ExplodingKittens.Core.TableAggregate.Contracts;
@@ -50,7 +51,8 @@ internal class TableManager : ITableManager
     {
         ITable table = _tableRepository.Get(tableId);
         table.Leave(user.Id);
-        if (table.SeatedPlayers.Count == 0)
+        // A table without human players (only computers left) is removed as well
+        if (table.SeatedPlayers.All(p => p is ComputerPlayer))
         {
             _tableRepository.Remove(tableId);
         }
