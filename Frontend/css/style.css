@@ -348,3 +348,20 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
     height: min(calc(100cqh - var(--oc) * 2.25 - 24px), calc((100cqw - var(--side) * 2) * .62));
   }
 }
+/* Proportions on tall/narrow windows: bigger table, normal-sized hand, kansmeter under the piles */
+@media (min-width: 641px) {
+  .table-area .seats, .felt { --oc: clamp(34px, min(16cqh, 7cqw), 100px); }
+  .felt {
+    --tc: clamp(46px, min(20cqh, 13cqw), 130px);
+    --fh: min(calc(100cqh - var(--oc) * 2.25 - 24px), calc((100cqw - var(--side) * 2) * 1.35), 72cqh);
+    height: var(--fh);
+    top: max(calc(var(--oc) * 2.25 + 18px), calc((100cqh - var(--fh)) / 2 + var(--oc) * 1.1));
+  }
+  .hand li { width: clamp(84px, min(17vh, 13vw), 160px); }
+}
+.cloth { flex-wrap: wrap; align-content: center; row-gap: 10px; padding-bottom: 0; }
+.cloth .danger { position: static; transform: none; width: 100%; justify-content: center; flex-wrap: wrap; white-space: normal; text-align: center; max-width: none; flex-direction: row; }
+@media (min-width: 641px) and (min-aspect-ratio: 3/2) {
+  .cloth { flex-wrap: nowrap; }
+  .cloth .danger { width: auto; max-width: 150px; flex-direction: column; gap: 4px; }
+}

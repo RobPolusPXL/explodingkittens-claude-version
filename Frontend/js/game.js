@@ -344,7 +344,7 @@ function layoutSeats() {
     let x, y;
     if (places[i] === "left") { x = left - gap - w / 2; y = middle; }
     else if (places[i] === "right") { x = right + gap + w / 2; y = middle; }
-    else { x = left + (right - left) * (topIndex + 1) / (tops + 1); y = top - gap - h / 2; topIndex++; }
+    else { x = area.width * (topIndex + 1) / (tops + 1); y = top - gap - h / 2; topIndex++; }
     seat.style.setProperty("--x", x.toFixed(1) + "px");
     seat.style.setProperty("--y", y.toFixed(1) + "px");
   });
