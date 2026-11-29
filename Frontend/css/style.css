@@ -334,3 +334,6 @@ html:has(body.game-page), body.game-page, html:has(body.lobby-page), body.lobby-
   html:has(body.game-page), body.game-page { overflow: hidden; height: 100%; }
   main.game { height: calc(100dvh - 78px); }
 }
+
+/* A drawn card floating to the player */
+.flying-card { position: fixed; z-index: 40; pointer-events: none; border-radius: 8%/6%; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }

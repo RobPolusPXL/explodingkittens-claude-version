@@ -194,7 +194,46 @@ function applyGame(newGame) {
   }
   showMovesOfOthers();
   render();
+  flyDrawnCards();
   autoConfirmWhenWithoutNope();
+}
+
+// A drawn card visibly floats from the draw pile to the player who takes it
+function flyDrawnCards() {
+  if (!previousGame) return;
+  const drawn = previousGame.drawPileCount - game.drawPileCount;
+  if (drawn <= 0 || drawn > 5) return;
+  const myId = Session.user().id;
+  const handSize = (state, id) => id === myId ? playerById(state, id).cardsInHand.length : playerById(state, id).cardsInHandCount;
+  let takers = game.players.filter(p => playerById(previousGame, p.id) && handSize(game, p.id) > handSize(previousGame, p.id)).map(p => p.id);
+  if (takers.length === 0) takers = [previousGame.playerToPlayId];
+  const from = el("deck").getBoundingClientRect();
+  for (let i = 0; i < drawn; i++) {
+    const id = takers[Math.min(i, takers.length - 1)];
+    let target = id === myId ? el("hand") : null;
+    if (!target) {
+      const index = opponents().findIndex(p => p.id === id);
+      target = index >= 0 ? el("seats").children[index]?.querySelector(".fan") : null;
+    }
+    if (!target) continue;
+    const to = target.getBoundingClientRect();
+    const card = document.createElement("img");
+    card.src = CARD_BACK;
+    card.alt = "";
+    card.className = "flying-card";
+    card.style.left = from.left + "px";
+    card.style.top = from.top + "px";
+    card.style.width = from.width + "px";
+    document.body.appendChild(card);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const scale = id === myId ? 1.2 : 0.6;
+    card.animate([
+      { transform: "translate(0, 0) rotate(0deg) scale(1)", opacity: 1 },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 60}px) rotate(-12deg) scale(${(1 + scale) / 2})`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(0deg) scale(${scale})`, opacity: 0 }
+    ], { duration: 900, delay: i * 180, easing: "ease-in-out", fill: "both" }).onfinish = () => card.remove();
+  }
 }
 
 // Only players with a Nope card are asked (US9); for the others "not noping" is confirmed automatically
