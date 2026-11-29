@@ -295,7 +295,20 @@ function layoutSeats() {
     const a = angles[i] * Math.PI / 180;
     seat.style.setProperty("--x", (50 + 44 * Math.cos(a)).toFixed(2) + "%");
     seat.style.setProperty("--y", (50 - 50 * Math.sin(a)).toFixed(2) + "%");
+    seat.style.setProperty("--dx", "0px");
   });
+  // Shift a seat inwards when one of its cards would fall outside the screen
+  const margin = 8;
+  for (const seat of seats) {
+    const rects = [...seat.querySelectorAll(".card, .count, .name")].map(e => e.getBoundingClientRect());
+    if (rects.length === 0) continue;
+    const left = Math.min(...rects.map(r => r.left));
+    const right = Math.max(...rects.map(r => r.right));
+    let dx = 0;
+    if (left < margin) dx = margin - left;
+    else if (right > window.innerWidth - margin) dx = window.innerWidth - margin - right;
+    if (dx) seat.style.setProperty("--dx", dx.toFixed(1) + "px");
+  }
 }
 
 function renderPiles() {

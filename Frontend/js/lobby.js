@@ -30,15 +30,6 @@ if (Session.requireLogin()) {
   }
 }
 
-document.getElementById("newTableNav").addEventListener("click", (event) => {
-  event.preventDefault();
-  if (!searchView.classList.contains("hidden")) createTable();
-});
-document.getElementById("leaveTableNav").addEventListener("click", (event) => {
-  event.preventDefault();
-  if (!waitingView.classList.contains("hidden")) leaveTable();
-});
-
 document.getElementById("logoutButton").addEventListener("click", (event) => {
   event.preventDefault();
   Session.clear();
