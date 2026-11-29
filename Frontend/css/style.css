@@ -264,37 +264,29 @@ body.game-page {
 }
 
 /* ======================================================================
-   Kittens101 sidebar and header (lobby) and header (game)
+   Kittens101 sidebar in the lobby (only the bar, the rest of the page stays as it was)
    ====================================================================== */
-.lobby-page { display: flex; gap: 2em; max-width: 1100px; margin: 0 auto; min-height: 100vh; padding: 0 3em 2em; }
-html:has(.lobby-page) { background: var(--berry); }
-.lobby-page .side { display: flex; flex-direction: column; align-items: center; width: 12em; flex: none; }
+.lobby-page { display: grid; grid-template-columns: 12em minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
+.lobby-page > .topbar { grid-column: 1 / -1; }
+.lobby-page .side { display: flex; flex-direction: column; align-items: center; padding: 12px 0 0 16px; }
 .lobby-page .logo img { height: 150px; width: auto; display: block; }
 .sidebar-menu {
   background: var(--coral); display: flex; flex-direction: column; align-items: center; gap: .3em;
   flex: 1; align-self: stretch; border-radius: 15px 15px 0 0; padding: 3rem 1rem;
 }
-.sidebar-menu button { all: unset; cursor: pointer; }
-.sidebar-menu .who { font-family: Abel, sans-serif; font-size: 1.3em; color: var(--plum); margin-top: auto; }
-.sidebar-menu a, .sidebar-menu button { font-family: Abel, sans-serif; font-size: 2em; text-decoration: none; color: var(--plum); transition: transform .2s ease, color .2s ease; }
+.sidebar-menu a, .sidebar-menu label { font-family: Abel, sans-serif; font-size: 2em; font-weight: 400; display: block; text-decoration: none; color: var(--plum); cursor: pointer; transition: transform .2s ease, color .2s ease; }
 .sidebar-menu > :first-child { margin-bottom: 2rem; }
-.sidebar-menu a:hover, .sidebar-menu button:hover { transform: scale(1.2); color: #f5ddbc; }
+.sidebar-menu a:hover, .sidebar-menu label:hover { transform: scale(1.2); color: #f5ddbc; }
 .sidebar-menu a.active { color: #f5ddbc; text-shadow: #000 4px 4px 10px; }
-.lobby-page main { flex: 1; max-width: none; margin: 0; padding: 40px 0 2em; }
-.pagehead { display: flex; flex-direction: column; justify-content: center; height: 150px; }
 .pagehead h1, .gamehead h1 { font-family: Abel, sans-serif; font-weight: 400; font-variant-caps: all-small-caps; font-size: 4em; line-height: 1; color: var(--plum); margin: 0; }
 .pagehead h2, .gamehead h2 { font-family: Abel, sans-serif; font-weight: 400; font-size: 2em; line-height: 1.2; color: #a02f40; margin: 0; }
 @media (max-width: 760px) {
-  .lobby-page { flex-direction: column; gap: 0; padding: 0 16px 24px; }
-  .lobby-page .side { width: auto; flex-direction: row; gap: 12px; }
-  .lobby-page .logo img { height: 70px; }
-  .sidebar-menu { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 10px 14px; border-radius: 15px; gap: 4px 16px; }
-  .sidebar-menu a, .sidebar-menu button { font-size: 1.3em; }
+  .lobby-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .lobby-page .side { flex-direction: row; gap: 12px; padding: 10px 16px 0; }
+  .lobby-page .logo img { height: 60px; }
+  .sidebar-menu { flex-direction: row; justify-content: center; padding: 10px 14px; border-radius: 15px; gap: 16px; }
+  .sidebar-menu a, .sidebar-menu label { font-size: 1.3em; }
   .sidebar-menu > :first-child { margin-bottom: 0; }
-  .sidebar-menu .who { margin-top: 0; }
-  .pagehead { height: auto; padding: 16px 0; }
-  .pagehead h1 { font-size: 2.6em; }
-  .pagehead h2 { font-size: 1.4em; }
 }
 
 .gamehead { display: flex; align-items: center; gap: 14px; height: 78px; padding: 0 20px; }
@@ -329,7 +321,7 @@ html:has(.lobby-page) { background: var(--berry); }
 }
 
 /* No scrollbars: the game always fits the window */
-html:has(body.game-page), body.game-page, html:has(body.lobby-page), body.lobby-page { overflow-x: hidden; }
+html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; }
 @media (min-width: 641px) {
   html:has(body.game-page), body.game-page { overflow: hidden; height: 100%; }
   main.game { height: calc(100dvh - 78px); }
