@@ -22,7 +22,10 @@ if (Session.requireLogin()) {
   if (!gameId) {
     window.location.href = "lobby.html";
   } else {
-    el("who").textContent = Session.user().userName;
+    // Header texts of the Kittens101 version
+    const intros = ["This is amazing! Prrt!", "Zoom zoom! Catch me if you can! Mrrrow!",
+      "I got it! I got it! …wait—gone. Hmph!", "Best game ever! Pounce! Prrrp!", "You saw that, right? Im incredible. Meow!"];
+    el("headerIntro").textContent = Session.user().userName + " · " + intros[Math.floor(Math.random() * intros.length)];
     loadGame();
     setInterval(() => { if (!busy) loadGame(); }, POLL_INTERVAL_MS);
   }

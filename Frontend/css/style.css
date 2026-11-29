@@ -69,7 +69,7 @@ ul.tables .seats { font-variant-numeric: tabular-nums; }
 .card.empty { box-shadow: none; border: 2px dashed rgba(251, 231, 201, .5); color: rgba(251, 231, 201, .7); display: grid; place-items: center; font-size: 13px; }
 
 /* ---------- Game page ---------- */
-main.game { max-width: none; height: calc(100vh - 54px); padding: 8px 20px 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 6px; }
+main.game { max-width: none; height: calc(100vh - 78px); padding: 8px 20px 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 6px; }
 main.game > *, .my-hand > * { min-width: 0; }
 
 /* The table with the seats around it */
@@ -261,4 +261,54 @@ body.game-page {
   .seat .fan .card { transform: translateX(calc(var(--i) * var(--oc) * .16)) rotate(calc(var(--i) * 6deg)); }
   .seat .name { font-size: 13px; padding: 1px 8px; }
   .hand li { width: 84px; }
+}
+
+/* ======================================================================
+   Kittens101 sidebar and header (lobby) and header (game)
+   ====================================================================== */
+.lobby-page { display: flex; gap: 2em; max-width: 1100px; margin: 0 auto; min-height: 100vh; padding: 0 3em 2em; }
+html:has(.lobby-page) { background: var(--berry); }
+.lobby-page .side { display: flex; flex-direction: column; align-items: center; width: 12em; flex: none; }
+.lobby-page .logo img { height: 150px; width: auto; display: block; }
+.sidebar-menu {
+  background: var(--coral); display: flex; flex-direction: column; align-items: center; gap: .3em;
+  flex: 1; align-self: stretch; border-radius: 15px 15px 0 0; padding: 3rem 1rem;
+}
+.sidebar-menu a { font-family: Abel, sans-serif; font-size: 2em; text-decoration: none; color: var(--plum); transition: transform .2s ease, color .2s ease; }
+.sidebar-menu a:first-child { margin-bottom: 2rem; }
+.sidebar-menu a:hover { transform: scale(1.2); color: #f5ddbc; }
+.sidebar-menu a.active { color: #f5ddbc; text-shadow: #000 4px 4px 10px; }
+.lobby-page main { flex: 1; max-width: none; margin: 0; padding: 0 0 2em; }
+.pagehead { display: flex; flex-direction: column; justify-content: center; height: 150px; }
+.pagehead h1, .gamehead h1 { font-family: Abel, sans-serif; font-weight: 400; font-variant-caps: all-small-caps; font-size: 4em; line-height: 1; color: var(--plum); margin: 0; }
+.pagehead h2, .gamehead h2 { font-family: Abel, sans-serif; font-weight: 400; font-size: 2em; line-height: 1.2; color: #a02f40; margin: 0; }
+.lobby-page h3 { font-size: 22px; margin: 0 0 8px; }
+@media (max-width: 760px) {
+  .lobby-page { flex-direction: column; gap: 0; padding: 0 16px 24px; }
+  .lobby-page .side { width: auto; flex-direction: row; gap: 12px; }
+  .lobby-page .logo img { height: 70px; }
+  .sidebar-menu { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 10px 14px; border-radius: 15px; gap: 4px 16px; }
+  .sidebar-menu a { font-size: 1.3em; }
+  .sidebar-menu a:first-child { margin-bottom: 0; }
+  .pagehead { height: auto; padding: 16px 0; }
+  .pagehead h1 { font-size: 2.6em; }
+  .pagehead h2 { font-size: 1.4em; }
+}
+
+.gamehead { display: flex; align-items: center; gap: 14px; height: 78px; padding: 0 20px; }
+.gamehead .logo img { height: 62px; width: auto; display: block; }
+.gamehead h1 { font-size: 3em; color: var(--cream); }
+.gamehead h2 { font-size: 1.35em; color: var(--orange); }
+@media (max-width: 640px) {
+  .gamehead { height: 64px; padding: 0 12px; }
+  .gamehead .logo img { height: 48px; }
+  .gamehead h1 { font-size: 2.2em; }
+  .gamehead h2 { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
+}
+
+/* The table never wider than the screen height allows, so the side seats stay in view */
+@media (min-width: 641px) {
+  .table-area { container-type: size; }
+  .felt { left: 50%; right: auto; width: min(70cqw, 210cqh); transform: translateX(-50%); }
+  .table-area .seats { left: 50%; right: auto; width: min(96cqw, 210cqh + var(--oc) * 3.3); transform: translateX(-50%); }
 }

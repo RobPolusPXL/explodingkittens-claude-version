@@ -12,8 +12,15 @@ const seatList = document.getElementById("seatList");
 
 let pollTimer = null;
 
+// Header texts of the Kittens101 version
+const TITLES = { search: "lobby browser", waiting: "lobby tafel" };
+const INTROS = { search: "Miauwkes, ", waiting: "Hiiiisssss, " };
+function setHeader(view) {
+  document.getElementById("headerTitle").textContent = TITLES[view];
+  document.getElementById("headerIntro").textContent = INTROS[view] + Session.user().userName;
+}
+
 if (Session.requireLogin()) {
-  document.getElementById("who").textContent = Session.user().userName;
   fillComputerPlayerOptions();
   const myTableId = sessionStorage.getItem("tableId");
   if (myTableId) {
@@ -23,7 +30,17 @@ if (Session.requireLogin()) {
   }
 }
 
-document.getElementById("logoutButton").addEventListener("click", () => {
+document.getElementById("newTableNav").addEventListener("click", (event) => {
+  event.preventDefault();
+  if (!searchView.classList.contains("hidden")) createTable();
+});
+document.getElementById("leaveTableNav").addEventListener("click", (event) => {
+  event.preventDefault();
+  if (!waitingView.classList.contains("hidden")) leaveTable();
+});
+
+document.getElementById("logoutButton").addEventListener("click", (event) => {
+  event.preventDefault();
   Session.clear();
   sessionStorage.removeItem("tableId");
   window.location.href = "index.html";
@@ -62,6 +79,7 @@ function showSearchView() {
   stopPolling();
   waitingView.classList.add("hidden");
   searchView.classList.remove("hidden");
+  setHeader("search");
   loadTables();
   pollTimer = setInterval(loadTables, POLL_INTERVAL_MS * 2);
 }
@@ -144,6 +162,7 @@ function showWaitingView(tableId, table) {
   stopPolling();
   searchView.classList.add("hidden");
   waitingView.classList.remove("hidden");
+  setHeader("waiting");
   if (table) renderWaitingTable(table);
   refreshWaitingTable(tableId);
   pollTimer = setInterval(() => refreshWaitingTable(tableId), POLL_INTERVAL_MS);

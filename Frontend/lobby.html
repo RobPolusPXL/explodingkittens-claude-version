@@ -4,18 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lobby – Exploding Kittens</title>
+  <link href="https://fonts.googleapis.com/css?family=Abel" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<header class="topbar">
-  <strong>Exploding Kittens</strong>
-  <span><span class="who" id="who"></span> <button class="secondary" id="logoutButton">Uitloggen</button></span>
-</header>
+<body class="lobby-page">
+<aside class="side">
+  <div class="logo"><img src="assets/logo-cat.svg" alt="logo"></div>
+  <nav class="sidebar-menu">
+    <a href="index.html" id="logoutButton">LOG OUT</a>
+    <a href="lobby.html" class="active">lobby</a>
+    <a href="#" id="newTableNav">nieuwe tafel</a>
+    <a href="#" id="leaveTableNav">verlaat tafel</a>
+  </nav>
+</aside>
 <main>
+  <header class="pagehead">
+    <h1 id="headerTitle">lobby browser</h1>
+    <h2 id="headerIntro"></h2>
+  </header>
   <p id="message" class="message"></p>
 
   <section id="searchView">
-    <h1>Kies een speltype</h1>
+    <h3>Kies een speltype</h3>
     <p class="lead">Je ziet de tafels die op spelers wachten met dezelfde instellingen.</p>
     <div class="row">
       <label>Aantal spelers
@@ -37,7 +47,7 @@
   </section>
 
   <section id="waitingView" class="hidden">
-    <h1>Je zit aan een tafel</h1>
+    <h3>Je zit aan een tafel</h3>
     <p class="lead">Het spel start vanzelf zodra alle plaatsen bezet zijn.</p>
     <p class="big-count" id="seatCount"></p>
     <p class="empty">plaatsen bezet</p>
