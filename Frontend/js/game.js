@@ -325,29 +325,29 @@ function renderSeats(action) {
   layoutSeats();
 }
 
-// Puts the opponents around the top half of the table (on a phone they stand in a row, see CSS)
+// Puts the opponents around the table: at the sides next to it and at the top above it
+// (on a phone they stand in a row, see CSS)
 function layoutSeats() {
   const seats = [...el("seats").children];
-  const angles = { 1: [90], 2: [145, 35], 3: [165, 90, 15], 4: [180, 125, 55, 0] }[seats.length]
-    || seats.map((_, i) => 180 - i * 180 / Math.max(seats.length - 1, 1));
+  if (seats.length === 0 || getComputedStyle(seats[0]).position !== "absolute") return;
+  const area = document.querySelector(".table-area").getBoundingClientRect();
+  const felt = el("felt").getBoundingClientRect();
+  const left = felt.left - area.left, right = felt.right - area.left;
+  const top = felt.top - area.top, middle = top + felt.height / 2;
+  const gap = 6;
+  const places = { 1: ["top"], 2: ["left", "right"], 3: ["left", "top", "right"], 4: ["left", "top", "top", "right"] }[seats.length]
+    || seats.map(() => "top");
+  const tops = places.filter(p => p === "top").length;
+  let topIndex = 0;
   seats.forEach((seat, i) => {
-    const a = angles[i] * Math.PI / 180;
-    seat.style.setProperty("--x", (50 + 44 * Math.cos(a)).toFixed(2) + "%");
-    seat.style.setProperty("--y", (50 - 50 * Math.sin(a)).toFixed(2) + "%");
-    seat.style.setProperty("--dx", "0px");
+    const w = seat.offsetWidth, h = seat.offsetHeight;
+    let x, y;
+    if (places[i] === "left") { x = left - gap - w / 2; y = middle; }
+    else if (places[i] === "right") { x = right + gap + w / 2; y = middle; }
+    else { x = left + (right - left) * (topIndex + 1) / (tops + 1); y = top - gap - h / 2; topIndex++; }
+    seat.style.setProperty("--x", x.toFixed(1) + "px");
+    seat.style.setProperty("--y", y.toFixed(1) + "px");
   });
-  // Shift a seat inwards when one of its cards would fall outside the screen
-  const margin = 8;
-  for (const seat of seats) {
-    const rects = [...seat.querySelectorAll(".card, .count, .name")].map(e => e.getBoundingClientRect());
-    if (rects.length === 0) continue;
-    const left = Math.min(...rects.map(r => r.left));
-    const right = Math.max(...rects.map(r => r.right));
-    let dx = 0;
-    if (left < margin) dx = margin - left;
-    else if (right > window.innerWidth - margin) dx = window.innerWidth - margin - right;
-    if (dx) seat.style.setProperty("--dx", dx.toFixed(1) + "px");
-  }
 }
 
 function renderPiles() {

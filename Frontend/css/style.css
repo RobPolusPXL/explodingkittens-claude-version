@@ -97,7 +97,7 @@ main.game > *, .my-hand > * { min-width: 0; }
 .meter b { display: block; height: 100%; width: 0; transition: width .4s ease, background .4s ease; }
 
 .table-area .seats { list-style: none; margin: 0; padding: 0; position: absolute; left: 3%; right: 3%; top: calc(var(--oc) * 1.15 + 16px); height: calc(2 * (63.5% - var(--oc) * 1.15 - 16px)); }
-.seat { position: absolute; left: var(--x); top: var(--y); transform: translate(calc(-50% + var(--dx, 0px)), -50%); display: grid; justify-items: center; gap: 2px; width: calc(var(--oc) * 3); text-align: center; }
+.seat { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: calc(var(--oc) * 3); text-align: center; }
 .seat .fan { position: relative; height: calc(var(--oc) * 1.5); width: 100%; }
 .seat .fan .card { position: absolute; left: 50%; bottom: 0; width: var(--oc); margin-left: calc(var(--oc) / -2); transform-origin: 50% 130%; transform: translateX(calc(var(--i) * var(--oc) * .28)) rotate(calc(var(--i) * 7deg)); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 .seat .fan .count { position: absolute; left: calc(50% + var(--oc) * .9); top: 0; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
@@ -330,3 +330,21 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
 
 /* A drawn card floating to the player */
 .flying-card { position: fixed; z-index: 40; pointer-events: none; border-radius: 8%/6%; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+/* Narrow or tall windows: opponent cards follow the width too, the table leaves room for the side seats */
+@media (min-width: 641px) {
+  .table-area .seats, .felt { --oc: clamp(34px, min(16cqh, 6cqw), 100px); }
+  .felt { --tc: clamp(46px, min(20cqh, 9cqw), 130px); width: min(100cqw - var(--oc) * 5.6, 210cqh); max-height: calc((100cqw - var(--oc) * 5.6) * .62); }
+  .table-area .seats { width: min(100cqw - 16px, 210cqh + var(--oc) * 3.3); }
+}
+
+/* Table geometry: room for the side seats next to the table and the top seats above it */
+@media (min-width: 641px) {
+  .table-area .seats { left: 0; right: 0; top: 0; bottom: 0; width: auto; height: auto; transform: none; }
+  .seat { width: max(110px, calc(var(--oc) * 2.7 + 10px)); }
+  .felt {
+    --side: max(calc(var(--oc) * 2.9 + 12px), calc(50cqw - 105cqh));
+    left: var(--side); right: var(--side); width: auto; transform: none; max-height: none;
+    top: calc(var(--oc) * 2.25 + 18px); bottom: auto;
+    height: min(calc(100cqh - var(--oc) * 2.25 - 24px), calc((100cqw - var(--side) * 2) * .62));
+  }
+}
