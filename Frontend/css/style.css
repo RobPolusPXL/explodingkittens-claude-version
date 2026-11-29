@@ -400,4 +400,12 @@ body.game-page { background: radial-gradient(ellipse 75% 60% at 50% 38%, #ffd391
 .gamehead h1 { color: #fff; }
 .gamehead h2 { color: var(--cream); }
 .gamehead .logo img { background: var(--cream); border-radius: 50%; padding: 4px; }
-.cloth { background: radial-gradient(ellipse 60% 70% at 50% 45%, #c83a58 0%, var(--berry) 55%, #7d1c33 100%); }
+.my-hand { background: var(--berry); border-radius: 18px 18px 0 0; padding: 0 16px 12px; margin: 0 -8px; box-shadow: 0 -6px 20px rgba(46, 10, 24, .25); }
+.my-hand .actions button { background: var(--orange); color: var(--ink); }
+.my-hand .actions button:hover:not(:disabled) { background: #ffcd85; }
+.my-hand .actions button.secondary { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
+.my-hand .actions button.secondary:hover:not(:disabled) { background: rgba(251, 231, 201, .12); }
+.my-hand .actions label { color: var(--cream); }
+.my-hand .hand li.empty { color: var(--cream); }
+@media (min-width: 641px) { main.game { padding-bottom: 0; } }
+@media (min-width: 641px) { main.game { grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; } }
