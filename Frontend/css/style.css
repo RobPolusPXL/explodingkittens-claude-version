@@ -69,13 +69,13 @@ ul.tables .seats { font-variant-numeric: tabular-nums; }
 .card.empty { box-shadow: none; border: 2px dashed rgba(251, 231, 201, .5); color: rgba(251, 231, 201, .7); display: grid; place-items: center; font-size: 13px; }
 
 /* ---------- Game page ---------- */
-main.game { max-width: 1180px; padding: 12px 16px 120px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+main.game { max-width: none; height: calc(100vh - 54px); padding: 8px 20px 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 6px; }
 main.game > *, .my-hand > * { min-width: 0; }
 
 /* The table with the seats around it */
-.table-area { position: relative; height: clamp(340px, 52vh, 500px); --tc: clamp(64px, 8.5vw, 104px); }
+.table-area { position: relative; height: 100%; min-height: 360px; --tc: clamp(80px, 13vh, 150px); --oc: clamp(54px, 9vh, 100px); }
 .felt {
-  position: absolute; left: 18%; right: 18%; top: 31%; bottom: 13%;
+  position: absolute; left: 20%; right: 20%; top: 36%; bottom: 9%;
   border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #7a3c58, var(--plum) 70%);
   box-shadow: inset 0 0 0 10px #4a2235, 0 14px 30px rgba(46, 22, 33, .35);
   display: flex; align-items: center; justify-content: center; gap: clamp(16px, 4vw, 48px);
@@ -96,12 +96,12 @@ main.game > *, .my-hand > * { min-width: 0; }
 .meter { width: 90px; height: 8px; border-radius: 4px; background: rgba(46, 22, 33, .18); overflow: hidden; }
 .meter b { display: block; height: 100%; width: 0; transition: width .4s ease, background .4s ease; }
 
-.table-area .seats { list-style: none; margin: 0; padding: 0; position: absolute; left: 4%; right: 4%; top: 58px; height: calc(2 * (59% - 58px)); }
-.seat { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: 130px; text-align: center; }
-.seat .fan { position: relative; height: 56px; width: 100%; }
-.seat .fan .card { position: absolute; left: 50%; bottom: 0; width: 38px; margin-left: -19px; transform-origin: 50% 120%; transform: translateX(calc(var(--i) * 11px)) rotate(calc(var(--i) * 8deg)); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-.seat .fan .count { position: absolute; left: calc(50% + 30px); top: 0; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
-.seat .name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-area .seats { list-style: none; margin: 0; padding: 0; position: absolute; left: 3%; right: 3%; top: calc(var(--oc) * 1.15 + 16px); height: calc(2 * (63.5% - var(--oc) * 1.15 - 16px)); }
+.seat { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: calc(var(--oc) * 3); text-align: center; }
+.seat .fan { position: relative; height: calc(var(--oc) * 1.5); width: 100%; }
+.seat .fan .card { position: absolute; left: 50%; bottom: 0; width: var(--oc); margin-left: calc(var(--oc) / -2); transform-origin: 50% 130%; transform: translateX(calc(var(--i) * var(--oc) * .28)) rotate(calc(var(--i) * 7deg)); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.seat .fan .count { position: absolute; left: calc(50% + var(--oc) * .9); top: 0; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+.seat .name { font-size: 18px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat .tag { font-size: 12px; font-weight: 700; min-height: 18px; color: var(--muted); }
 .seat.turn .tag { color: #fff; background: var(--green); border-radius: 9px; padding: 0 8px; }
 .seat.out { opacity: .45; }
@@ -121,7 +121,7 @@ main.game > .message { justify-self: center; }
 /* My hand: the cards overlap just enough to always fit */
 .my-hand { display: grid; gap: 12px; }
 .hand { list-style: none; margin: 0; padding: 22px 0 0; display: flex; justify-content: center; --overlap: 8px; }
-.hand li { flex: none; width: clamp(80px, 10.5vw, 124px); transition: transform .15s ease; }
+.hand li { flex: none; width: clamp(84px, 17vh, 160px); transition: transform .15s ease; }
 .hand li + li { margin-left: var(--overlap); }
 .hand li.empty { width: auto; padding: 20px; }
 .hand button.card { width: 100%; cursor: pointer; }
@@ -174,13 +174,10 @@ main.game > .message { justify-self: center; }
 
 /* ---------- Phone: opponents in a row above the table ---------- */
 @media (max-width: 640px) {
-  main.game { padding: 8px 8px 130px; }
-  .table-area { height: auto; display: grid; gap: 10px; --tc: 76px; }
+  main.game { height: auto; grid-template-rows: none; padding: 8px 8px 130px; }
+  .table-area { height: auto; min-height: 0; display: grid; gap: 10px; --tc: 84px; --oc: 40px; }
   .table-area .seats { position: static; height: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; padding-top: 14px; }
-  .seat { position: relative; left: auto; top: auto; transform: none; width: 84px; }
-  .seat .fan { height: 44px; }
-  .seat .fan .card { width: 28px; margin-left: -14px; transform: translateX(calc(var(--i) * 7px)) rotate(calc(var(--i) * 7deg)); }
-  .seat .fan .count { left: calc(50% + 20px); }
+  .seat { position: relative; left: auto; top: auto; transform: none; width: 86px; }
   .seat .name { font-size: 14px; }
   .felt { position: relative; inset: auto; height: 150px; margin: 0 4px; border-radius: 80px; }
   .danger { position: static; transform: none; justify-self: center; font-size: 12px; white-space: normal; text-align: center; }
@@ -191,4 +188,77 @@ main.game > .message { justify-self: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .game-page.boom main.game, .deck.can-draw, .stage.pop .stage-box, .bubble i { animation: none; }
+}
+
+/* ======================================================================
+   Real card table: a dark room with lamp light, a padded leather rail,
+   a wooden racetrack and a felt cloth with the logo, in our colours
+   ====================================================================== */
+body.game-page {
+  background: radial-gradient(ellipse 75% 60% at 50% 38%, #c2405e 0%, var(--berry) 45%, #4a1022 100%) fixed;
+  color: var(--cream);
+}
+.game-page .topbar { background: rgba(46, 10, 24, .55); }
+
+/* Rail: padded leather with stitching */
+.felt {
+  left: 15%; right: 15%; top: 34%; bottom: 6%;
+  border-radius: 999px; padding: clamp(14px, 2.2vw, 26px);
+  background: linear-gradient(180deg, #5c1b30 0%, #3a0f1f 55%, #2a0915 100%);
+  box-shadow: 0 26px 50px rgba(20, 0, 8, .6), inset 0 2px 0 rgba(255, 255, 255, .12), inset 0 -3px 6px rgba(0, 0, 0, .4);
+  display: block;
+}
+.felt::after {
+  content: ""; position: absolute; inset: 7px; border-radius: inherit; pointer-events: none;
+  border: 1px dashed rgba(250, 187, 100, .35);
+}
+
+/* Racetrack (wood) and cloth (plum felt, lit from above) */
+.cloth {
+  position: relative; height: 100%; border-radius: 999px;
+  background: radial-gradient(ellipse 60% 70% at 50% 45%, #874065 0%, var(--plum) 55%, #3f1a2e 100%);
+  box-shadow: 0 0 0 6px #a86b3c, 0 0 0 8px #5b3518, inset 0 14px 30px rgba(0, 0, 0, .45);
+  display: flex; align-items: center; justify-content: center; gap: clamp(18px, 5vw, 70px);
+}
+.cloth .pile { z-index: 1; }
+.card.empty { border-color: rgba(251, 231, 201, .35); }
+
+/* Kansmeter: printed on the cloth */
+.cloth { padding-bottom: 26px; }
+.table-area { --tc: clamp(70px, 11vh, 130px); }
+.table-area .seats { z-index: 2; pointer-events: none; }
+.seat { pointer-events: auto; }
+.cloth .danger { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); color: rgba(251, 231, 201, .8); font-size: 12px; }
+.cloth .meter { background: rgba(0, 0, 0, .3); width: 70px; }
+
+/* Seats: cards behind a name plate */
+.seat .name { color: var(--cream); background: rgba(30, 6, 15, .7); padding: 2px 14px; border-radius: 10px; margin-top: -10px; position: relative; z-index: 1; }
+.seat .tag { color: rgba(251, 231, 201, .75); }
+.seat .fan .count { background: var(--orange); color: var(--ink); }
+.seat.turn .name { box-shadow: 0 0 0 2px var(--orange), 0 0 18px rgba(250, 187, 100, .55); }
+
+/* Texts and buttons on the dark room */
+.status { color: var(--cream); }
+.status.mine { color: var(--orange); }
+.my-hand .actions button { background: var(--orange); color: var(--ink); }
+.my-hand .actions button:hover:not(:disabled) { background: #ffcd85; }
+.my-hand .actions button.secondary { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--cream); }
+.my-hand .actions button.secondary:hover:not(:disabled) { background: rgba(251, 231, 201, .12); }
+.actions label { color: var(--cream); }
+.hand li.empty { color: rgba(251, 231, 201, .7); }
+.hand li.selected .card { box-shadow: 0 0 0 3px var(--orange), 0 10px 20px rgba(0, 0, 0, .45); }
+.hand .card { box-shadow: 0 6px 16px rgba(20, 0, 8, .5); }
+
+@media (max-width: 640px) {
+  .felt { position: relative; inset: auto; height: 170px; margin: 6px 6px 0; padding: 12px; }
+  .cloth .danger { position: static; transform: none; }
+  .cloth { flex-wrap: wrap; align-content: center; gap: 6px 26px; }
+  .cloth .danger { width: 100%; justify-content: center; font-size: 11px; }
+  .table-area { --tc: 78px; --oc: 34px; }
+  .felt { height: 200px; }
+  .cloth { padding-bottom: 0; }
+  .seat { width: 96px; }
+  .seat .fan .card { transform: translateX(calc(var(--i) * var(--oc) * .16)) rotate(calc(var(--i) * 6deg)); }
+  .seat .name { font-size: 13px; padding: 1px 8px; }
+  .hand li { width: 84px; }
 }

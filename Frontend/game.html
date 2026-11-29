@@ -17,6 +17,7 @@
   <section class="table-area">
     <ul class="seats" id="seats"></ul>
     <div class="felt" id="felt">
+     <div class="cloth">
       <div class="pile">
         <button type="button" class="deck" id="deck" disabled aria-label="Kaart trekken">
           <img src="assets/cards/back.jpeg" alt="">
@@ -25,8 +26,9 @@
         <button type="button" class="peek hidden" id="peek" title="Bekijk de toekomst opnieuw">👁</button>
       </div>
       <div class="pile" id="discardTop"></div>
+      <p class="danger" id="danger"><span class="meter"><b id="dangerBar"></b></span><span id="dangerText"></span></p>
+     </div>
     </div>
-    <p class="danger" id="danger"><span class="meter"><b id="dangerBar"></b></span><span id="dangerText"></span></p>
   </section>
 
   <p class="status" id="status"></p>
