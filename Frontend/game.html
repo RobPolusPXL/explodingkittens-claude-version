@@ -8,81 +8,95 @@
 </head>
 <body class="game-page">
 <header class="topbar">
-  <strong>Exploding Kittens</strong>
+  <a class="brand" href="lobby.html"><img src="assets/logo-cat.svg" alt=""> Exploding Kittens</a>
   <span class="who" id="who"></span>
 </header>
-<main class="wide">
-  <ul class="players" id="players"></ul>
+
+<main class="game">
+  <!-- The table: opponents sit around it, the piles lie in the middle -->
+  <section class="table-area">
+    <ul class="seats" id="seats"></ul>
+    <div class="felt" id="felt">
+      <div class="pile">
+        <button type="button" class="deck" id="deck" disabled aria-label="Kaart trekken">
+          <img src="assets/cards/back.jpeg" alt="">
+          <span class="count" id="drawCount"></span>
+        </button>
+        <button type="button" class="peek hidden" id="peek" title="Bekijk de toekomst opnieuw">👁</button>
+      </div>
+      <div class="pile" id="discardTop"></div>
+    </div>
+    <p class="danger" id="danger"><span class="meter"><b id="dangerBar"></b></span><span id="dangerText"></span></p>
+  </section>
 
   <p class="status" id="status"></p>
   <p id="message" class="message"></p>
 
-  <!-- Shown when you must decide whether to play a Nope card (US9) -->
-  <div class="panel alert hidden" id="nopePanel">
-    <p id="nopeQuestion"></p>
-    <div class="row">
-      <button id="nopeButton">Nope spelen</button>
-      <button class="secondary" id="notNopeButton">Niet nopen</button>
+  <div class="out-banner hidden" id="outBanner">
+    <strong>Boem. Je bent ontploft.</strong> Je kan het spel verder volgen.
+  </div>
+
+  <!-- My hand -->
+  <section class="my-hand">
+    <ul class="hand" id="hand"></ul>
+    <div class="actions" id="playActions">
+      <label class="hidden" id="targetPlayerLabel">Doelwit <select id="targetPlayer"></select></label>
+      <label class="hidden" id="targetCardLabel">Gevraagde kaart <select id="targetCard"></select></label>
+      <button id="playButton" disabled>Speel</button>
+      <button class="secondary" id="drawButton" disabled>Trek een kaart</button>
     </div>
-  </div>
+  </section>
+</main>
 
-  <!-- Shown after drawing an Exploding Kitten while holding a Defuse card (US12) -->
-  <div class="panel alert hidden" id="defusePanel">
-    <p><strong>Je trok een Exploding Kitten!</strong> Je ontmantelkaart wordt gespeeld. Kies waar de kitten terug in de trekstapel komt.</p>
-    <div class="actions">
-      <label>Plaats in de trekstapel <select id="defusePosition"></select></label>
-      <button id="defuseButton">Kitten terugleggen</button>
-    </div>
+<!-- Nope: a bar at the bottom with a 10 second timer (US9) -->
+<div class="nopebar hidden" id="nopebar">
+  <p id="nopeQuestion"></p>
+  <span class="timer"><b id="nopeTimer"></b></span>
+  <div class="row">
+    <button id="nopeButton">Nope!</button>
+    <button class="secondary" id="notNopeButton">Laat maar</button>
   </div>
+</div>
 
-  <!-- Shown when another player asks you for a favor (US11) -->
-  <div class="panel alert hidden" id="favorPanel">
-    <p id="favorQuestion"></p>
-    <p class="empty">Klik op de kaart in je hand die je wilt geven en bevestig.</p>
-    <div class="row"><button id="giveButton" disabled>Kaart geven</button></div>
+<!-- Defuse: choose where the kitten goes back (US12) -->
+<div class="overlay hidden" id="defusePanel">
+  <div class="dialog">
+    <img class="dialog-card" src="assets/cards/explodingkitten.jpg" alt="Exploding Kitten">
+    <p><strong>Je trok een Exploding Kitten!</strong><br>Je Defuse redt je. Waar leg je de kitten terug?</p>
+    <label>Plaats in de trekstapel <select id="defusePosition"></select></label>
+    <button id="defuseButton">Kitten terugleggen</button>
   </div>
+</div>
 
-  <!-- End of the game -->
-  <div class="end hidden" id="endPanel">
+<!-- Favor: give a card (US11) -->
+<div class="favorbar hidden" id="favorPanel">
+  <p id="favorQuestion"></p>
+  <button id="giveButton" disabled>Geef deze kaart</button>
+</div>
+
+<!-- See the Future -->
+<div class="overlay hidden" id="future">
+  <div class="dialog wide">
+    <p><strong>De bovenste kaarten van de trekstapel</strong></p>
+    <div class="future-row" id="futureRow"></div>
+    <button id="futureClose">Begrepen</button>
+  </div>
+</div>
+
+<!-- A move of another player, shown big for a moment -->
+<div class="stage hidden" id="stage" aria-live="polite">
+  <div class="stage-box"><img id="stageImage" alt=""><p id="stageText"></p></div>
+</div>
+
+<!-- End of the game -->
+<div class="overlay hidden" id="endPanel">
+  <div class="dialog">
     <p class="end-title" id="endText"></p>
     <p id="endSub"></p>
     <a class="button" href="lobby.html">Nieuw spel</a>
   </div>
+</div>
 
-  <!-- US13: shown when you exploded -->
-  <div class="out-banner hidden" id="outBanner">
-    <strong>Boem. Je bent ontploft.</strong>
-    <span>Je kaarten zijn uit het spel. Je kan het spel verder volgen.</span>
-  </div>
-
-  <div class="table-center">
-    <div class="pile">
-      <span class="label">Trekstapel</span>
-      <div class="card back" id="drawPile"><span class="picture" id="backPicture"></span><span class="name" id="drawCount"></span><span class="small">kaarten</span></div>
-    </div>
-    <div class="pile">
-      <span class="label">Aflegstapel</span>
-      <div id="discardTop"></div>
-    </div>
-    <div class="pile hidden" id="futurePile">
-      <span class="label">De toekomst (bovenste kaarten)</span>
-      <div class="future" id="futureCards"></div>
-    </div>
-  </div>
-
-  <h2>Jouw kaarten</h2>
-  <ul class="hand" id="hand"></ul>
-
-  <div class="actions" id="playActions">
-    <label class="hidden" id="targetPlayerLabel">Doelwit <select id="targetPlayer"></select></label>
-    <label class="hidden" id="targetCardLabel">Gevraagde kaart <select id="targetCard"></select></label>
-    <button id="playButton" disabled>Speel geselecteerde kaarten</button>
-    <button class="secondary" id="drawButton" disabled>Kaart trekken</button>
-  </div>
-
-  <h2>Verloop</h2>
-  <ul class="log" id="log"></ul>
-</main>
 <script src="js/config.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/game.js"></script>

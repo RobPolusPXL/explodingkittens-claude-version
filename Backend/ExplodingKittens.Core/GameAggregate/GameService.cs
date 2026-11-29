@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ExplodingKittens.Core.CardAggregate;
 using ExplodingKittens.Core.GameAggregate.Contracts;
 using ExplodingKittens.Core.ActionAggregate;
@@ -17,9 +18,19 @@ internal class GameService : IGameService
         _gameRepository = gameRepository;
     }
 
+    /// <summary>
+    /// Time between two visible moves of computer players, so human players can follow what happens.
+    /// </summary>
+    internal static TimeSpan ComputerMoveDelay { get; set; } = TimeSpan.FromMilliseconds(2500); // time to see the computer "think"
+
+    private static readonly ConcurrentDictionary<Guid, DateTime> LastMoveTimes = new();
+
     public IGame GetGame(Guid gameId)
     {
-        return _gameRepository.GetById(gameId);
+        IGame game = _gameRepository.GetById(gameId);
+        // The frontend polls the game: that is when computer players make their next move
+        LetComputerPlayersMakeNextMove(game);
+        return game;
     }
 
     public IGame PlayAction(Guid gameId, Guid playerId, IReadOnlyList<Card> cards, Guid? targetPlayerId, Card? targetCard, int? drawPileIndex)
@@ -27,7 +38,7 @@ internal class GameService : IGameService
         IGame game = _gameRepository.GetById(gameId);
         EnsurePlayerHoldsCards(game, playerId, cards);
         game.PlayAction(playerId, cards, targetPlayerId, targetCard, drawPileIndex);
-        LetComputerPlayersPlay(game);
+        LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 
@@ -35,7 +46,7 @@ internal class GameService : IGameService
     {
         IGame game = _gameRepository.GetById(gameId);
         game.DrawCard(playerId);
-        LetComputerPlayersPlay(game);
+        LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 
@@ -43,7 +54,7 @@ internal class GameService : IGameService
     {
         IGame game = _gameRepository.GetById(gameId);
         game.NopePendingAction(playerId);
-        LetComputerPlayersPlay(game);
+        LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 
@@ -51,7 +62,7 @@ internal class GameService : IGameService
     {
         IGame game = _gameRepository.GetById(gameId);
         game.ConfirmNotNopingPendingAction(playerId);
-        LetComputerPlayersPlay(game);
+        LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 
@@ -60,7 +71,7 @@ internal class GameService : IGameService
         IGame game = _gameRepository.GetById(gameId);
         EnsurePlayerHoldsCards(game, playerId, [card]);
         game.SelectCardToGiveAsAFavor(playerId, card);
-        LetComputerPlayersPlay(game);
+        LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 
@@ -108,6 +119,78 @@ internal class GameService : IGameService
             {
                 // Fallback when the chosen move turns out to be invalid
                 game.DrawCard(computerAtTurn.Id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Paced version of <see cref="LetComputerPlayersPlay"/>: invisible decisions (a computer without a Nope card
+    /// confirming it won't nope) happen right away, but at most one visible computer move is made,
+    /// and only when <see cref="ComputerMoveDelay"/> has passed since the previous move.
+    /// </summary>
+    internal static void LetComputerPlayersMakeNextMove(IGame game, bool humanJustMoved = false)
+    {
+        if (game.Players is null || !game.Players.OfType<ComputerPlayer>().Any())
+        {
+            return;
+        }
+
+        lock (game)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (humanJustMoved || !LastMoveTimes.ContainsKey(game.Id))
+            {
+                LastMoveTimes[game.Id] = now; // give the players time to see this move first
+            }
+
+            for (int move = 0; move < 100 && !game.HasEnded; move++)
+            {
+                IAction? pendingAction = game.PendingAction;
+                if (pendingAction is not null && !pendingAction.IsExecuted)
+                {
+                    ComputerPlayer? reactingComputer = FindComputerThatMustReact(game, pendingAction);
+                    if (reactingComputer is null)
+                    {
+                        return; // waiting for a human player
+                    }
+                    bool canOnlyConfirm = pendingAction.PlayerNopeDecisions.TryGetValue(reactingComputer.Id, out NopeDecision decision)
+                        && decision == NopeDecision.NotDecided
+                        && !reactingComputer.Hand.Cards.Contains(Card.Nope);
+                    if (!canOnlyConfirm && now - LastMoveTimes[game.Id] < ComputerMoveDelay)
+                    {
+                        return; // visible move: wait a bit
+                    }
+                    try
+                    {
+                        reactingComputer.ReactToPendingActionOfOtherPlayer(game);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        game.ConfirmNotNopingPendingAction(reactingComputer.Id);
+                    }
+                    if (!canOnlyConfirm)
+                    {
+                        LastMoveTimes[game.Id] = now;
+                        return;
+                    }
+                    continue;
+                }
+
+                if (game.GetPlayerById(game.PlayerToPlayId) is not ComputerPlayer computerAtTurn
+                    || now - LastMoveTimes[game.Id] < ComputerMoveDelay)
+                {
+                    return; // a human player is at turn, or the computer waits a bit
+                }
+                try
+                {
+                    computerAtTurn.PlayActionOrDrawCard(game);
+                }
+                catch (InvalidOperationException)
+                {
+                    game.DrawCard(computerAtTurn.Id);
+                }
+                LastMoveTimes[game.Id] = now;
+                return;
             }
         }
     }

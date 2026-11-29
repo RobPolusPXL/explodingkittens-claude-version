@@ -1,4 +1,5 @@
 const POLL_INTERVAL_MS = 1500;
+const NOPE_SECONDS = 10;
 const NotDecided = 0, NopeDecision = 1;
 
 const params = new URLSearchParams(window.location.search);
@@ -8,12 +9,14 @@ const el = (id) => document.getElementById(id);
 const gameMessage = el("message");
 
 let game = null;          // last game state received from the backend
-let previousGame = null;  // state before that, used to write the log
+let previousGame = null;  // state before that, used to show what the others did
 let selected = [];        // indexes of the selected cards in my hand
 let busy = false;         // a request is running
 let lastAutoConfirmKey = null;
-
-el("backPicture").innerHTML = CAT_SVG; // fixed markup from cards.js
+let nopeKey = null;       // the Nope question that is on screen now
+let nopeTimeout = null;
+let lastFutureKey = "";
+let lastHandKey = "";
 
 if (Session.requireLogin()) {
   if (!gameId) {
@@ -27,17 +30,22 @@ if (Session.requireLogin()) {
 
 el("playButton").addEventListener("click", playSelectedCards);
 el("drawButton").addEventListener("click", drawCard);
-el("nopeButton").addEventListener("click", () => sendGameAction("nope"));
-el("notNopeButton").addEventListener("click", () => sendGameAction("confirm-not-noping"));
+el("deck").addEventListener("click", drawCard);
+el("nopeButton").addEventListener("click", () => answerNope("nope"));
+el("notNopeButton").addEventListener("click", () => answerNope("confirm-not-noping"));
 el("defuseButton").addEventListener("click", defuseKitten);
 el("giveButton").addEventListener("click", giveFavorCard);
+el("peek").addEventListener("click", showFuture);
+el("futureClose").addEventListener("click", () => el("future").classList.add("hidden"));
+el("stage").addEventListener("click", skipStage);
+window.addEventListener("resize", () => { if (game) { layoutHand(); layoutSeats(); } });
 
 // ---------- Backend calls ----------
 
 async function loadGame() {
   try {
     const newGame = await apiFetch("/api/Games/" + gameId);
-    applyGame(newGame);
+    if (!busy) applyGame(newGame); // an answer to my own action is newer
   } catch (error) {
     showMessage(gameMessage, error.message);
   }
@@ -56,8 +64,10 @@ async function sendGameAction(action, body) {
   } finally {
     busy = false;
   }
-  // A decision that was postponed because a request was running
-  if (game) autoConfirmWhenWithoutNope();
+  if (game) {
+    render(); // buttons were disabled while busy
+    autoConfirmWhenWithoutNope();
+  }
 }
 
 function playSelectedCards() {
@@ -69,6 +79,7 @@ function playSelectedCards() {
 }
 
 function drawCard() {
+  if (!canPlay() || busy) return;
   sendGameAction("draw-card");
 }
 
@@ -83,11 +94,17 @@ function giveFavorCard() {
   sendGameAction("select-card-to-give-as-a-favor", { card: cards[0] });
 }
 
+function answerNope(action) {
+  hideNopeBar();
+  sendGameAction(action);
+}
+
 // ---------- State helpers ----------
 
 function me() { return game.players.find(p => p.id === Session.user().id); }
+function playerById(state, id) { return state.players.find(p => p.id === id); }
 function playerName(id) {
-  const player = game.players.find(p => p.id === id);
+  const player = playerById(game, id);
   if (!player) return "?";
   return player.id === Session.user().id ? "jij" : player.name;
 }
@@ -104,16 +121,21 @@ function everybodyDecided(action) { return !decisions(action).includes(NotDecide
 function myDecision(action) { return (action.playerNopeDecisions || {})[Session.user().id]; }
 function hasCard(card) { return me().cardsInHand.includes(card); }
 
-function isFavorWaitingForMe(action) {
+function isFavorWaitingFor(action, playerId) {
   return action && action.cards.length === 1 && action.cards[0] === Card.Favor
-    && action.targetPlayerId === Session.user().id && everybodyDecided(action)
+    && action.targetPlayerId === playerId && everybodyDecided(action)
     && !isNoped(action) && action.targetCard === null;
 }
+function isFavorWaitingForMe(action) { return isFavorWaitingFor(action, Session.user().id); }
 
 function canPlay() {
   const player = me();
   return !game.hasEnded && !player.eliminated && game.playerToPlayId === player.id
     && !openAction() && !player.hasExplodingKitten;
+}
+
+function mustNope(action) {
+  return action && !me().eliminated && myDecision(action) === NotDecided && hasCard(Card.Nope);
 }
 
 function selectedCards() { return selected.map(i => me().cardsInHand[i]); }
@@ -164,10 +186,10 @@ function applyGame(newGame) {
     return;
   }
   // Selection indexes are no longer valid when the hand changed
-  if (previousGame && JSON.stringify(previousGame.players.find(p => p.id === me().id).cardsInHand) !== JSON.stringify(me().cardsInHand)) {
+  if (previousGame && JSON.stringify(playerById(previousGame, me().id).cardsInHand) !== JSON.stringify(me().cardsInHand)) {
     selected = [];
   }
-  writeLog();
+  showMovesOfOthers();
   render();
   autoConfirmWhenWithoutNope();
 }
@@ -183,51 +205,130 @@ function autoConfirmWhenWithoutNope() {
 }
 
 function render() {
-  const player = me();
   const action = openAction();
-
-  renderPlayers();
-  el("drawCount").textContent = game.drawPileCount;
-
-  const discardTop = el("discardTop");
-  discardTop.innerHTML = "";
-  if (game.discardPile.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "card empty";
-    empty.textContent = "Leeg";
-    discardTop.appendChild(empty);
-  } else {
-    discardTop.appendChild(createCardElement(game.discardPile[game.discardPile.length - 1]));
-  }
-
-  const future = player.futureCards || [];
-  el("futurePile").classList.toggle("hidden", future.length === 0);
-  el("futureCards").replaceChildren(...future.map(c => createCardElement(c)));
-
+  renderSeats(action);
+  renderPiles();
+  renderDanger();
   renderStatus(action);
-  renderNopePanel(action);
+  renderNopeBar(action);
   renderDefusePanel();
   renderFavorPanel(action);
   renderEndPanel();
   renderHand(action);
   renderPlayActions();
+  renderFuture();
 }
 
-function renderPlayers() {
-  const list = el("players");
+// Who has to do something now (used for the "denkt na…" bubble)
+function playersThatMustAct(action) {
+  if (game.hasEnded) return [];
+  if (action) {
+    if (isFavorWaitingFor(action, action.targetPlayerId)) return [action.targetPlayerId];
+    return Object.entries(action.playerNopeDecisions || {}).filter(([, d]) => d === NotDecided).map(([id]) => id);
+  }
+  return [game.playerToPlayId];
+}
+
+// The other players, in playing order starting after me
+function opponents() {
+  const players = game.players;
+  const myIndex = players.findIndex(p => p.id === Session.user().id);
+  const result = [];
+  for (let i = 1; i < players.length; i++) result.push(players[(myIndex + i) % players.length]);
+  return result;
+}
+
+function renderSeats(action) {
+  const acting = playersThatMustAct(action);
+  const list = el("seats");
   list.innerHTML = "";
-  for (const p of game.players) {
+  for (const p of opponents()) {
     const li = document.createElement("li");
-    if (p.id === game.playerToPlayId && !game.hasEnded) li.classList.add("turn");
+    li.className = "seat";
+    const atTurn = p.id === game.playerToPlayId && !game.hasEnded;
+    if (atTurn) li.classList.add("turn");
     if (p.eliminated) li.classList.add("out");
-    const name = document.createElement("strong");
-    name.textContent = p.name + (p.id === Session.user().id ? " (jij)" : "");
-    const count = document.createElement("span");
-    count.className = "count";
-    count.textContent = p.eliminated ? "ontploft" : p.cardsInHandCount + " kaarten";
-    li.append(name, count);
+
+    const fan = document.createElement("div");
+    fan.className = "fan";
+    const shown = p.eliminated ? 0 : Math.min(p.cardsInHandCount, 6);
+    for (let i = 0; i < shown; i++) {
+      const back = createCardBack();
+      back.style.setProperty("--i", i - (shown - 1) / 2);
+      fan.appendChild(back);
+    }
+    if (!p.eliminated) {
+      const count = document.createElement("span");
+      count.className = "count";
+      count.textContent = p.cardsInHandCount;
+      fan.appendChild(count);
+    }
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = p.name;
+    const info = document.createElement("span");
+    info.className = "tag";
+    info.textContent = p.eliminated ? "ontploft" : (atTurn ? "aan zet" : "");
+
+    li.append(fan, name, info);
+    if (!p.eliminated && acting.includes(p.id)) {
+      const bubble = document.createElement("span");
+      bubble.className = "bubble";
+      bubble.innerHTML = "denkt na<i>.</i><i>.</i><i>.</i>"; // fixed markup
+      li.appendChild(bubble);
+    }
     list.appendChild(li);
   }
+  layoutSeats();
+}
+
+// Puts the opponents around the top half of the table (on a phone they stand in a row, see CSS)
+function layoutSeats() {
+  const seats = [...el("seats").children];
+  const angles = { 1: [90], 2: [145, 35], 3: [165, 90, 15], 4: [180, 125, 55, 0] }[seats.length]
+    || seats.map((_, i) => 180 - i * 180 / Math.max(seats.length - 1, 1));
+  seats.forEach((seat, i) => {
+    const a = angles[i] * Math.PI / 180;
+    seat.style.setProperty("--x", (50 + 44 * Math.cos(a)).toFixed(2) + "%");
+    seat.style.setProperty("--y", (50 - 50 * Math.sin(a)).toFixed(2) + "%");
+  });
+}
+
+function renderPiles() {
+  el("drawCount").textContent = game.drawPileCount;
+  el("deck").disabled = !canPlay() || busy;
+  el("deck").classList.toggle("can-draw", canPlay() && !busy);
+
+  const discardTop = el("discardTop");
+  const top = game.discardPile.length ? game.discardPile[game.discardPile.length - 1] : null;
+  const key = game.discardPile.length + ":" + top;
+  if (discardTop.dataset.key === key) return;
+  discardTop.dataset.key = key;
+  discardTop.innerHTML = "";
+  if (top === null) {
+    const empty = document.createElement("div");
+    empty.className = "card empty";
+    empty.textContent = "Aflegstapel";
+    discardTop.appendChild(empty);
+  } else {
+    discardTop.appendChild(createCardElement(top));
+  }
+}
+
+// Chance that the next card is an Exploding Kitten
+function renderDanger() {
+  const alive = game.players.filter(p => !p.eliminated);
+  const inHands = alive.filter(p => p.hasExplodingKitten).length;
+  const kittens = Math.max(alive.length - 1 - inHands, 0);
+  const show = !game.hasEnded && game.drawPileCount > 0;
+  el("danger").classList.toggle("hidden", !show);
+  if (!show) return;
+  const chance = Math.min(100, Math.round(kittens / game.drawPileCount * 100));
+  const bar = el("dangerBar");
+  bar.style.width = chance + "%";
+  bar.style.background = chance >= 34 ? "var(--red)" : chance >= 15 ? "var(--coral)" : "var(--green)";
+  el("dangerText").textContent = "Kans op een kitten: " + chance + "% (" + kittens + " in " + game.drawPileCount + " kaarten)";
 }
 
 function renderStatus(action) {
@@ -235,14 +336,14 @@ function renderStatus(action) {
   let text;
   if (game.hasEnded) {
     text = "Het spel is afgelopen.";
-  } else if (player.eliminated) {
-    text = playerName(game.playerToPlayId) === "jij" ? "" : capitalize(playerName(game.playerToPlayId)) + " is aan de beurt.";
   } else if (action) {
     const waitingFor = Object.entries(action.playerNopeDecisions)
       .filter(([, d]) => d === NotDecided).map(([id]) => playerName(id));
     text = describeAction(action) + (isNoped(action) ? " (genoped)" : "") + ". ";
     if (waitingFor.length > 0) text += "Wacht op: " + waitingFor.join(", ") + ".";
     else if (action.cards[0] === Card.Favor) text += "Wacht tot " + playerName(action.targetPlayerId) + " een kaart kiest.";
+  } else if (player.eliminated) {
+    text = capitalize(playerName(game.playerToPlayId)) + " is aan de beurt.";
   } else if (game.playerToPlayId === player.id) {
     text = player.hasExplodingKitten
       ? "Leg de Exploding Kitten terug in de stapel."
@@ -251,28 +352,59 @@ function renderStatus(action) {
     text = capitalize(playerName(game.playerToPlayId)) + " is aan de beurt.";
   }
   el("status").textContent = text;
+  el("status").classList.toggle("mine", !game.hasEnded && !action && game.playerToPlayId === player.id && !player.eliminated);
 }
 
-function renderNopePanel(action) {
-  const show = action && !me().eliminated && myDecision(action) === NotDecided && hasCard(Card.Nope);
-  el("nopePanel").classList.toggle("hidden", !show);
-  if (!show) return;
+// ---------- Nope bar with a 10 second timer ----------
+
+function renderNopeBar(action) {
+  if (!mustNope(action)) {
+    hideNopeBar();
+    return;
+  }
+  const key = game.discardPile.length + action.playerId + JSON.stringify(action.playerNopeDecisions);
+  if (key === nopeKey) return;
+  nopeKey = key;
+
   let question;
   if (!isNoped(action)) {
-    question = describeAction(action) + ". Wil je een Nope spelen?";
+    question = describeAction(action) + ". Nope spelen?";
   } else if (action.playerId === Session.user().id) {
-    question = "Je actie werd genoped. Wil je terug een Nope spelen zodat ze toch doorgaat?";
+    question = "Je actie werd genoped. Terug nopen zodat ze toch doorgaat?";
   } else {
-    question = "De actie van " + playerName(action.playerId) + " werd genoped. Wil je die Nope ongedaan maken met je eigen Nope?";
+    question = "De actie van " + playerName(action.playerId) + " werd genoped. Die Nope ongedaan maken?";
   }
   el("nopeQuestion").textContent = question;
+  el("nopebar").classList.remove("hidden");
+
+  const timer = el("nopeTimer");
+  timer.style.transition = "none";
+  timer.style.width = "100%";
+  void timer.offsetWidth; // restart the countdown
+  timer.style.transition = "width " + NOPE_SECONDS + "s linear";
+  timer.style.width = "0%";
+
+  clearTimeout(nopeTimeout);
+  nopeTimeout = setTimeout(() => {
+    if (nopeKey === key) answerNope("confirm-not-noping");
+  }, NOPE_SECONDS * 1000);
 }
+
+function hideNopeBar() {
+  clearTimeout(nopeTimeout);
+  nopeTimeout = null;
+  nopeKey = null;
+  el("nopebar").classList.add("hidden");
+}
+
+// ---------- Panels ----------
 
 function renderDefusePanel() {
   const player = me();
   const show = !game.hasEnded && game.playerToPlayId === player.id && player.hasExplodingKitten
     && !player.eliminated && !openAction();
   el("defusePanel").classList.toggle("hidden", !show);
+  el("defuseButton").disabled = busy;
   if (!show) return;
   const select = el("defusePosition");
   const positions = Math.max(game.drawPileCount, 1);
@@ -292,29 +424,55 @@ function renderFavorPanel(action) {
   const show = isFavorWaitingForMe(action);
   el("favorPanel").classList.toggle("hidden", !show);
   if (!show) return;
-  el("favorQuestion").textContent = playerName(action.playerId) + " vraagt jou een gunst: geef een kaart naar keuze.";
+  el("favorQuestion").textContent = capitalize(playerName(action.playerId)) + " vraagt jou een gunst. Kies een kaart uit je hand.";
   el("giveButton").disabled = selected.length !== 1 || busy;
 }
 
 function renderEndPanel() {
-  const endPanel = el("endPanel");
-  endPanel.classList.toggle("hidden", !game.hasEnded);
+  el("endPanel").classList.toggle("hidden", !game.hasEnded);
   el("outBanner").classList.toggle("hidden", game.hasEnded || !me().eliminated);
   if (!game.hasEnded) return;
   const winner = game.players.find(p => !p.eliminated);
   const iWon = winner && winner.id === Session.user().id;
-  endPanel.classList.toggle("won", !!iWon);
+  el("endPanel").classList.toggle("won", !!iWon);
   el("endText").textContent = iWon ? "Je hebt gewonnen!" : (winner ? winner.name + " heeft gewonnen" : "Het spel is afgelopen");
   el("endSub").textContent = iWon
     ? "Alle andere spelers zijn ontploft. Jij bent de laatste kat die overblijft."
     : "Iedereen behalve " + (winner ? winner.name : "één speler") + " is ontploft.";
 }
 
-let lastHandKey = "";
+// ---------- See the Future ----------
+
+function renderFuture() {
+  const future = me().futureCards || [];
+  el("peek").classList.toggle("hidden", future.length === 0);
+  const key = future.length ? game.discardPile.length + ":" + future.join(",") : "";
+  if (key && key !== lastFutureKey) showFuture();
+  lastFutureKey = key;
+}
+
+function showFuture() {
+  const future = me().futureCards || [];
+  if (future.length === 0) return;
+  const row = el("futureRow");
+  row.innerHTML = "";
+  future.forEach((card, i) => {
+    const figure = document.createElement("figure");
+    figure.appendChild(createCardElement(card));
+    const caption = document.createElement("figcaption");
+    caption.textContent = i === 0 ? "1 · bovenaan" : String(i + 1);
+    figure.appendChild(caption);
+    row.appendChild(figure);
+  });
+  el("future").classList.remove("hidden");
+}
+
+// ---------- My hand ----------
+
 function renderHand(action) {
   const hand = el("hand");
-  const handKey = JSON.stringify(me().cardsInHand) + selected.join(",") + canPlay() + isFavorWaitingForMe(action);
-  if (handKey === lastHandKey) return; // nothing changed: keep the DOM (and avoid replaying the animation)
+  const handKey = JSON.stringify(me().cardsInHand) + selected.join(",") + canPlay() + isFavorWaitingForMe(action) + busy;
+  if (handKey === lastHandKey) return; // nothing changed: keep the DOM
   lastHandKey = handKey;
   hand.innerHTML = "";
   const player = me();
@@ -326,18 +484,31 @@ function renderHand(action) {
     return;
   }
   const favorMode = isFavorWaitingForMe(action);
-  const selectable = canPlay() || favorMode;
+  const selectable = (canPlay() || favorMode) && !busy;
   player.cardsInHand.forEach((card, index) => {
     const li = document.createElement("li");
     const button = createCardElement(card, "button");
     button.type = "button";
     const playable = favorMode || ![Card.Defuse, Card.Nope, Card.ExplodingKitten].includes(card);
     button.disabled = !selectable || !playable;
-    if (selected.includes(index)) button.classList.add("selected");
+    if (selected.includes(index)) li.classList.add("selected");
     button.addEventListener("click", () => toggleCard(index, favorMode));
     li.appendChild(button);
     hand.appendChild(li);
   });
+  layoutHand();
+}
+
+// Lets the cards overlap just enough so the whole hand always fits
+function layoutHand() {
+  const hand = el("hand");
+  const items = [...hand.querySelectorAll("li:not(.empty)")];
+  if (items.length === 0) return;
+  const cardWidth = items[0].offsetWidth;
+  const available = hand.clientWidth;
+  const natural = cardWidth + 8;
+  const step = items.length > 1 ? Math.min(natural, (available - cardWidth) / (items.length - 1)) : natural;
+  hand.style.setProperty("--overlap", (step - cardWidth).toFixed(1) + "px");
 }
 
 function toggleCard(index, singleOnly) {
@@ -351,7 +522,7 @@ function toggleCard(index, singleOnly) {
 
 function renderPlayActions() {
   const playing = canPlay();
-  el("playActions").classList.toggle("hidden", me().eliminated || game.hasEnded);
+  el("playActions").classList.toggle("hidden", me().eliminated || game.hasEnded || isFavorWaitingForMe(openAction()));
   const cards = selectedCards();
 
   const showTargetPlayer = playing && needsTargetPlayer(cards);
@@ -384,47 +555,81 @@ function renderPlayActions() {
   el("playButton").disabled = !playing || busy || !isValidCombination(cards);
   const drawButton = el("drawButton");
   drawButton.disabled = !playing || busy;
-  drawButton.textContent = game.pendingDraws > 1
-    ? "Kaart trekken (nog " + game.pendingDraws + " te trekken)"
-    : "Kaart trekken en beurt beëindigen";
+  drawButton.textContent = game.pendingDraws > 1 ? "Trek een kaart (nog " + game.pendingDraws + ")" : "Trek een kaart";
 }
 
-// Compares the previous and the new state and writes what happened in the log
-function writeLog() {
+// ---------- Moves of the other players, shown big for a moment ----------
+
+const stageQueue = [];
+let stageTimer = null;
+
+function showMovesOfOthers() {
   if (!previousGame) return;
-  const entries = [];
-  const newDiscards = game.discardPile.slice(previousGame.discardPile.length);
+  const myId = Session.user().id;
   const oldAction = previousGame.pendingAction;
   const newAction = game.pendingAction;
-  const actionChanged = newAction && (!oldAction || newDiscards.length > 0
-    && JSON.stringify(oldAction.cards) + oldAction.playerId !== JSON.stringify(newAction.cards) + newAction.playerId);
-  if (actionChanged || (newAction && newDiscards.length > 0 && !newDiscards.includes(Card.Nope))) {
-    entries.push(describeAction(newAction) + ".");
-  }
-  const nopes = newDiscards.filter(c => c === Card.Nope).length;
-  if (nopes > 0) entries.push(nopes === 1 ? "Er werd een Nope gespeeld." : nopes + " Nope-kaarten gespeeld.");
 
+  // Cards that were played since the previous state
+  const newDiscards = game.discardPile.length > previousGame.discardPile.length
+    ? game.discardPile.slice(previousGame.discardPile.length) : [];
+  if (newDiscards.length > 0 && newAction) {
+    const sameAction = oldAction && oldAction.playerId === newAction.playerId
+      && JSON.stringify(oldAction.cards) === JSON.stringify(newAction.cards)
+      && !newDiscards.some(c => c === newAction.cards[0]);
+    if (!sameAction && newAction.playerId !== myId) {
+      queueStage(newAction.cards[0], describeAction(newAction), false);
+    }
+    const nopes = newDiscards.filter(c => c === Card.Nope).length;
+    if (nopes > 0) {
+      const nopers = Object.entries(newAction.playerNopeDecisions || {})
+        .filter(([id, d]) => d === NopeDecision && id !== myId
+          && !(sameAction && (oldAction.playerNopeDecisions || {})[id] === NopeDecision))
+        .map(([id]) => playerName(id));
+      if (nopers.length > 0) queueStage(Card.Nope, capitalize(nopers.join(" en ")) + " speelt Nope!", false);
+    }
+  }
+
+  // Exploding Kittens
   for (const p of game.players) {
-    const before = previousGame.players.find(q => q.id === p.id);
-    if (before && !before.eliminated && p.eliminated) {
-      entries.push(playerName(p.id) + " trok een Exploding Kitten zonder ontmantelkaart en ligt eruit.");
-      document.body.classList.remove("boom");
-      void document.body.offsetWidth; // restart the animation
-      document.body.classList.add("boom");
-    }
-    if (before && !before.hasExplodingKitten && p.hasExplodingKitten && !p.eliminated) {
-      entries.push(playerName(p.id) + " trok een Exploding Kitten en speelt een ontmantelkaart.");
+    const before = playerById(previousGame, p.id);
+    if (!before) continue;
+    const name = p.id === myId ? "Jij" : p.name;
+    if (!before.eliminated && p.eliminated) {
+      queueStage(Card.ExplodingKitten, p.id === myId ? "Boem! Je bent ontploft." : name + " ontploft!", true);
+    } else if (!before.hasExplodingKitten && p.hasExplodingKitten && p.id !== myId) {
+      queueStage(Card.ExplodingKitten, name + " trekt een Exploding Kitten…", true);
     }
   }
-  if (previousGame.playerToPlayId !== game.playerToPlayId && !game.hasEnded) {
-    entries.push("Aan de beurt: " + playerName(game.playerToPlayId) + ".");
-  }
+}
 
-  const log = el("log");
-  for (const text of entries) {
-    const li = document.createElement("li");
-    li.textContent = capitalize(text);
-    log.prepend(li);
+function queueStage(card, text, boom) {
+  stageQueue.push({ card, text, boom });
+  if (!stageTimer) nextStage();
+}
+
+function nextStage() {
+  const item = stageQueue.shift();
+  if (!item) {
+    stageTimer = null;
+    el("stage").classList.add("hidden");
+    return;
   }
-  while (log.children.length > 40) log.lastChild.remove();
+  el("stageImage").src = cardImage(item.card);
+  el("stageImage").alt = cardName(item.card);
+  el("stageText").textContent = item.text;
+  const stage = el("stage");
+  stage.classList.remove("hidden", "pop");
+  void stage.offsetWidth; // restart the animation
+  stage.classList.add("pop");
+  if (item.boom) {
+    document.body.classList.remove("boom");
+    void document.body.offsetWidth;
+    document.body.classList.add("boom");
+  }
+  stageTimer = setTimeout(nextStage, item.boom ? 2400 : 1700);
+}
+
+function skipStage() {
+  clearTimeout(stageTimer);
+  nextStage();
 }

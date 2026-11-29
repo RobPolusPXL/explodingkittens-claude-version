@@ -73,7 +73,7 @@ internal class TableManager : ITableManager
         IGame game = _gameFactory.CreateNewForTable(table);
         table.GameId = game.Id;
         _gameRepository.Add(game);
-        GameService.LetComputerPlayersPlay(game);
+        GameService.LetComputerPlayersMakeNextMove(game, humanJustMoved: true);
         return game;
     }
 }

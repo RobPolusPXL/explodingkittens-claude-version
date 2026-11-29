@@ -11,8 +11,9 @@ internal class FavorAction : ActionBase
     {
     }
 
-    // The target player first has to choose which card to give
-    protected override bool IsReadyToExecute => TargetCard is not null;
+    // The target player first has to choose which card to give.
+    // A target without cards has nothing to give: then the favor simply does nothing.
+    protected override bool IsReadyToExecute => TargetCard is not null || TargetPlayer.Hand.Cards.Count == 0;
 
     protected override void Execute()
     {
