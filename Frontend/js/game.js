@@ -330,12 +330,18 @@ function renderSeats(action) {
 function layoutSeats() {
   const seats = [...el("seats").children];
   if (seats.length === 0 || getComputedStyle(seats[0]).position !== "absolute") return;
-  const area = document.querySelector(".table-area").getBoundingClientRect();
+  const areaElement = document.querySelector(".table-area");
+  let area = areaElement.getBoundingClientRect();
+  // Narrow or tall window: the table takes the full width and all opponents sit above it
+  const allOnTop = area.width < area.height * 1.25;
+  areaElement.classList.toggle("seats-top", allOnTop);
+  areaElement.style.setProperty("--n", seats.length);
+  area = areaElement.getBoundingClientRect();
   const felt = el("felt").getBoundingClientRect();
   const left = felt.left - area.left, right = felt.right - area.left;
   const top = felt.top - area.top, middle = top + felt.height / 2;
   const gap = 6;
-  const places = { 1: ["top"], 2: ["left", "right"], 3: ["left", "top", "right"], 4: ["left", "top", "top", "right"] }[seats.length]
+  const places = allOnTop ? seats.map(() => "top") : { 1: ["top"], 2: ["left", "right"], 3: ["left", "top", "right"], 4: ["left", "top", "top", "right"] }[seats.length]
     || seats.map(() => "top");
   const tops = places.filter(p => p === "top").length;
   let topIndex = 0;
@@ -344,7 +350,7 @@ function layoutSeats() {
     let x, y;
     if (places[i] === "left") { x = left - gap - w / 2; y = middle; }
     else if (places[i] === "right") { x = right + gap + w / 2; y = middle; }
-    else { x = area.width * (topIndex + 1) / (tops + 1); y = top - gap - h / 2; topIndex++; }
+    else { x = allOnTop ? area.width * (topIndex + .5) / tops : area.width * (topIndex + 1) / (tops + 1); y = top - gap - h / 2; topIndex++; }
     seat.style.setProperty("--x", x.toFixed(1) + "px");
     seat.style.setProperty("--y", y.toFixed(1) + "px");
   });

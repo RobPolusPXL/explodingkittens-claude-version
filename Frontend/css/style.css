@@ -365,3 +365,19 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
   .cloth { flex-wrap: nowrap; }
   .cloth .danger { width: auto; max-width: 150px; flex-direction: column; gap: 4px; }
 }
+
+/* One card size for everything: my hand, the piles on the table and (a bit smaller) the opponents */
+@media (min-width: 641px) {
+  main.game { --cw: clamp(60px, min(12vh, 11vw), 130px); }
+  .hand li { width: var(--cw); }
+  .table-area .seats, .felt { --oc: calc(var(--cw) * .62); }
+  .felt { --tc: min(var(--cw), calc((var(--fh) - 70px) * .66)); }
+  /* All opponents above a full-width table */
+  .table-area.seats-top .seats, .table-area.seats-top .felt { --oc: min(calc(var(--cw) * .75), calc((100cqw - 24px) / (var(--n) * 3.9))); }
+  .table-area.seats-top .felt {
+    --side: 8px;
+    --fh: min(calc(100cqh - var(--oc) * 1.6 - 60px), calc((100cqw - 16px) * .7));
+    top: calc(var(--oc) * 1.6 + 50px);
+    height: var(--fh);
+  }
+}
