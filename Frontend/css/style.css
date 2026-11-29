@@ -327,3 +327,10 @@ html:has(.lobby-page) { background: var(--berry); }
   .seat { width: max(120px, calc(var(--oc) * 3)); }
   .seat .name { font-size: clamp(13px, calc(var(--oc) * .3), 18px); }
 }
+
+/* No scrollbars: the game always fits the window */
+html:has(body.game-page), body.game-page, html:has(body.lobby-page), body.lobby-page { overflow-x: hidden; }
+@media (min-width: 641px) {
+  html:has(body.game-page), body.game-page { overflow: hidden; height: 100%; }
+  main.game { height: calc(100dvh - 78px); }
+}
