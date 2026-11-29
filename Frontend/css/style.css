@@ -381,3 +381,16 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
     height: var(--fh);
   }
 }
+
+/* TRY: game background in the lobby colour (orange), with the same light and dark edges */
+body.game-page { background: radial-gradient(ellipse 75% 60% at 50% 38%, #ffd391 0%, var(--orange) 45%, #b86f2a 100%) fixed; color: var(--ink); }
+.gamehead h1 { color: var(--plum); }
+.gamehead h2 { color: #a02f40; }
+.status { color: var(--plum); }
+.status.mine { color: var(--berry); }
+.seat .tag { color: var(--plum); }
+.my-hand .actions button { background: var(--berry); color: #fff; }
+.my-hand .actions button:hover:not(:disabled) { background: #941f3a; }
+.my-hand .actions button.secondary { color: var(--plum); box-shadow: inset 0 0 0 2px var(--plum); }
+.my-hand .actions button.secondary:hover:not(:disabled) { background: rgba(95, 47, 69, .1); }
+.actions label { color: var(--plum); }
