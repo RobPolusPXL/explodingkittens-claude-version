@@ -12,6 +12,12 @@ const seatList = document.getElementById("seatList");
 
 let pollTimer = null;
 
+// Header texts of the Kittens101 version
+function setHeader(title, intro) {
+  document.getElementById("headerTitle").textContent = title;
+  document.getElementById("headerIntro").textContent = intro + Session.user().userName;
+}
+
 if (Session.requireLogin()) {
   document.getElementById("who").textContent = Session.user().userName;
   fillComputerPlayerOptions();
@@ -62,6 +68,7 @@ function showSearchView() {
   stopPolling();
   waitingView.classList.add("hidden");
   searchView.classList.remove("hidden");
+  setHeader("lobby browser", "Miauwkes, ");
   loadTables();
   pollTimer = setInterval(loadTables, POLL_INTERVAL_MS * 2);
 }
@@ -144,6 +151,7 @@ function showWaitingView(tableId, table) {
   stopPolling();
   searchView.classList.add("hidden");
   waitingView.classList.remove("hidden");
+  setHeader("lobby tafel", "Hiiiisssss, ");
   if (table) renderWaitingTable(table);
   refreshWaitingTable(tableId);
   pollTimer = setInterval(() => refreshWaitingTable(tableId), POLL_INTERVAL_MS);

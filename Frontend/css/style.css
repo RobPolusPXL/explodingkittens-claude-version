@@ -278,6 +278,7 @@ body.game-page {
 .sidebar-menu > :first-child { margin-bottom: 2rem; }
 .sidebar-menu a:hover, .sidebar-menu label:hover { transform: scale(1.2); color: #f5ddbc; }
 .sidebar-menu a.active { color: #f5ddbc; text-shadow: #000 4px 4px 10px; }
+.pagehead { margin: 0 0 24px; }
 .pagehead h1, .gamehead h1 { font-family: Abel, sans-serif; font-weight: 400; font-variant-caps: all-small-caps; font-size: 4em; line-height: 1; color: var(--plum); margin: 0; }
 .pagehead h2, .gamehead h2 { font-family: Abel, sans-serif; font-weight: 400; font-size: 2em; line-height: 1.2; color: #a02f40; margin: 0; }
 @media (max-width: 760px) {
