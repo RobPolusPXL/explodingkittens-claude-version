@@ -50,6 +50,10 @@ internal class Table : ITable
         _seatedPlayers.Remove(player);
     }
 
+    // Names of the computer players, in the order they join the table
+    private static readonly string[] ComputerNames =
+        ["West-Vlaamse Poeze", "De Poes van Lummen", "Mustache Pussy", "The M Poes"];
+
     public void LetArtificialPlayersJoin(IGamePlayStrategy gamePlayStrategy)
     {
         // Only the seats reserved for computer players are filled; the other seats stay open for humans
@@ -57,7 +61,8 @@ internal class Table : ITable
         while (computerCount < Preferences.NumberOfArtificialPlayers && HasAvailableSeat)
         {
             computerCount++;
-            _seatedPlayers.Add(new ComputerPlayer($"Computer {computerCount}", gamePlayStrategy));
+            string name = computerCount <= ComputerNames.Length ? ComputerNames[computerCount - 1] : $"Computer {computerCount}";
+            _seatedPlayers.Add(new ComputerPlayer(name, gamePlayStrategy));
         }
     }
 }
