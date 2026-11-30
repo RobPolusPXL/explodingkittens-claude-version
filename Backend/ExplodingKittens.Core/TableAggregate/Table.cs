@@ -52,7 +52,7 @@ internal class Table : ITable
 
     // Names of the computer players, in the order they join the table
     private static readonly string[] ComputerNames =
-        ["West-Vlaamse Poeze", "De Poes van Lummen", "Mustache Pussy", "The M Poes"];
+        ["West-Vlaamse Poeze", "DE Poes van Lummen", "Mustache Pussy", "The M Poes"];
 
     public void LetArtificialPlayersJoin(IGamePlayStrategy gamePlayStrategy)
     {
