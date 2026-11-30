@@ -1,5 +1,9 @@
-// Address of the backend. During development the API runs on https://localhost:5051 (Kestrel profile).
-const API_BASE_URL = "https://localhost:5051";
+// Address of the backend: locally the API runs on https://localhost:5051 (Kestrel profile),
+// everywhere else the frontend uses the backend on Azure.
+const IS_LOCAL = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL
+  ? "https://localhost:5051"
+  : "https://explodingkittens-rob-api-f7eaanabdkfgc6c8.swedencentral-01.azurewebsites.net";
 
 // The login is kept per browser tab (sessionStorage), so you can play with several accounts in different tabs.
 const Session = {
