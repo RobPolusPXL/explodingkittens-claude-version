@@ -381,3 +381,8 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
     height: var(--fh);
   }
 }
+
+/* Dialogs keep dark text on their light background (the game page itself has light text) */
+.dialog { color: var(--ink); }
+.end-title { color: var(--berry); }
+#endPanel.won .end-title { color: #2f6b37; }
