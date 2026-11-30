@@ -386,3 +386,10 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
 .dialog { color: var(--ink); }
 .end-title { color: var(--berry); }
 #endPanel.won .end-title { color: #2f6b37; }
+
+/* Long computer names wrap instead of being cut off */
+.seat .name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; padding-top: 3px; padding-bottom: 3px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .seat { width: 112px; }
+  .seat .name { font-size: 12px; }
+}
