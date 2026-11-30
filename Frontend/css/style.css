@@ -393,3 +393,7 @@ html:has(body.game-page), body.game-page, body.lobby-page { overflow-x: hidden; 
   .seat { width: 112px; }
   .seat .name { font-size: 12px; }
 }
+
+/* Logo as tall as the two lines of text next to it */
+.gamehead .logo img { height: 74px; }
+@media (max-width: 640px) { .gamehead .logo img { height: 55px; } }
