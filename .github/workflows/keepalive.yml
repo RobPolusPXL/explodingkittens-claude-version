@@ -1,0 +1,15 @@
+# Wakes the backend on Azure every 15 minutes, so the free App Service plan doesn't unload it
+# (scheduled workflows only run from the default branch, that's why this file is on main)
+name: Backend wakker houden
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the backend
+        run: curl -s -o /dev/null -w "%{http_code}\n" --max-time 120 https://explodingkittens-rob-api-f7eaanabdkfgc6c8.swedencentral-01.azurewebsites.net/api/Tables || true
